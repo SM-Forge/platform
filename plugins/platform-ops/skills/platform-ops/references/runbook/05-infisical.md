@@ -8,8 +8,9 @@
 1. Enable the component in the root chart: Application `platform-infisical`,
    chart `secrets-operator` from `https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/`,
    version `${components.infisicalOperator.chartVersion}`, namespace
-   `infisical`, `priorityClassName: platform-critical`, memory limit 128 Mi.
-   *Verify the chart repo URL and name against upstream docs.*
+   `infisical`, memory limit 128 Mi, `defaultResourcesHelmHooks: false`.
+   The chart (v0.11.x) has no `priorityClassName` value: the operator runs at
+   default priority. *Verify the chart repo URL and name against upstream docs.*
 
 2. **The one hand-made secret** (the key to everything else). The **user**
    runs this, reading the values from `${secrets.machineIdentityRef}`:
@@ -22,7 +23,8 @@
    unset ID SECRET
    ```
 
-3. **Shared auth/connection resources** in `gitops/platform/infisical/`:
+3. **Shared auth/connection resources** in `gitops/platform/infisical/`
+   (a small chart, second source of `platform-infisical`; names `cluster`):
    one cluster-wide authentication resource using Universal Auth with
    `credentialsRef: infisical/universal-auth-credentials` and host
    `${infisical.siteUrl}`. Use the operator's current API (v1beta1
@@ -30,7 +32,13 @@
    `InfisicalSecret` is deprecated). *Verify field names against upstream docs
    for the pinned version.*
 
-4. **Platform secrets** synced from the Infisical project `platform`:
+   **Isolation (ADR 0016):** the root chart ships the ValidatingAdmissionPolicy
+   `infisical-project-isolation`; app namespaces may only sync their own
+   project/env into themselves.
+
+4. **Platform secrets** synced from the Infisical project `platform`, each
+   added by the step that uses it (06: `dns01-credentials`, `acme`;
+   08: `grafana-cloud`, `telegram`):
 
    | Kubernetes Secret | Namespace | Infisical path |
    |---|---|---|
@@ -47,12 +55,19 @@
 
 ```bash
 kubectl -n infisical get pods                                   # Running
-kubectl get secret -n cert-manager dns01-credentials -o jsonpath='{.data}' | jq 'keys'   # key NAMES only
-kubectl get secret -n observability grafana-cloud -o jsonpath='{.data}' | jq 'keys'
+kubectl get validatingadmissionpolicy infisical-project-isolation -o jsonpath='{.status.typeChecking}'   # no warnings
 ```
 
-Check the sync resources' status conditions report success
-(`kubectl get <kind> -A` then `kubectl describe`).
+- **Auth works:** a temporary `InfisicalStaticSecret` in `infisical` that syncs
+  `/acme` from project `platform`, env `prod` into Secret `verify-acme`;
+  `kubectl get secret -n infisical verify-acme -o jsonpath='{.data}' | jq 'keys'`
+  shows `EMAIL` (key names only). Delete both afterwards.
+- **Isolation works:** in a temporary namespace labelled
+  `platform/project=verify`, `platform/env=prod`,
+  `platform/infisical-project-id=<some id>`, `kubectl apply --dry-run=server`
+  of an `InfisicalStaticSecret` is **denied** for: another projectId, another
+  env, a `projectSlug`, another auth ref, a target in another namespace, and an
+  `InfisicalAuth`; and **admitted** for the namespace's own project/env.
 
 ## Undo
 

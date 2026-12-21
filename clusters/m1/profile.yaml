@@ -100,6 +100,6 @@ components:                                    # chart versions pinned at runboo
   certManager:       { enabled: true, chartVersion: PIN_AT_INSTALL }
   dns01Webhook:      { enabled: true, chartVersion: PIN_AT_INSTALL }   # only if porkbun-webhook
   cnpg:              { enabled: true, chartVersion: PIN_AT_INSTALL }
-  infisicalOperator: { enabled: true, chartVersion: PIN_AT_INSTALL }
+  infisicalOperator: { enabled: true, chartVersion: "v0.11.22" }
   observability:     { enabled: true, chartVersion: PIN_AT_INSTALL }   # grafana k8s-monitoring
   appChart:          { enabled: true, chartVersion: PIN_AT_INSTALL }   # <org>/charts/app

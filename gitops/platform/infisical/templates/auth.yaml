@@ -1,0 +1,16 @@
+# Credentials Secret universal-auth-credentials is hand-made by the user (runbook 05 §2), never in Git.
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalConnection
+metadata: { name: cluster, namespace: infisical }
+spec:
+  address: {{ printf "%s/api" (trimSuffix "/" .Values.infisical.siteUrl) | quote }}
+---
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalAuth
+metadata: { name: cluster, namespace: infisical }
+spec:
+  infisicalConnectionRef: { name: cluster, namespace: infisical }
+  method: universal
+  universal:
+    clientIdRef: { name: universal-auth-credentials, namespace: infisical, key: clientId }
+    clientSecretRef: { name: universal-auth-credentials, namespace: infisical, key: clientSecret }
