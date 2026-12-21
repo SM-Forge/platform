@@ -1,0 +1,19 @@
+{{- $envs := include "baseline.envs" . | fromJsonArray }}
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ .Values.name }}
+  namespace: argocd
+spec:
+  description: {{ .Values.description | default .Values.name | quote }}
+  sourceRepos:
+    - https://github.com/{{ .Values.org.name }}/*-cd
+    - ghcr.io/{{ lower .Values.org.name }}/charts
+  destinations:
+    {{- range $envs }}
+    - { server: https://kubernetes.default.svc, namespace: {{ $.Values.name }}-{{ . }} }
+    {{- end }}
+  clusterResourceWhitelist: []          # no cluster-scoped objects from services
+  namespaceResourceBlacklist:           # the baseline owns these
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: LimitRange }

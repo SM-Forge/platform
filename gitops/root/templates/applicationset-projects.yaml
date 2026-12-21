@@ -1,0 +1,32 @@
+# One baseline Application per gitops/projects/<project>/project.yaml (rulebook/add-a-project.md).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: projects
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "10" }
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: {{ include "root.repoURL" . }}
+        revision: main
+        files: [{ path: "gitops/projects/*/project.yaml" }]
+  template:
+    metadata:
+      name: 'project-{{`{{.name}}`}}'
+    spec:
+      project: default
+      source:
+        repoURL: {{ include "root.repoURL" . }}
+        targetRevision: main
+        path: gitops/project-baseline
+        helm:
+          releaseName: 'project-{{`{{.name}}`}}'
+          valueFiles:
+            - ../../clusters/{{ .Values.cluster.name }}/profile.yaml
+            - '../projects/{{`{{.path.basename}}`}}/project.yaml'
+      destination: { server: https://kubernetes.default.svc, namespace: argocd }
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }

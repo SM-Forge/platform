@@ -1,0 +1,19 @@
+# Bootstrap for cluster m1 (runbook 04). Applied once by hand; ArgoCD manages everything after.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/SM-Forge/platform
+    targetRevision: main
+    path: gitops/root
+    helm:
+      valueFiles:
+        - ../../clusters/m1/profile.yaml
+  destination: { server: https://kubernetes.default.svc, namespace: argocd }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

@@ -1,0 +1,30 @@
+{{- if not (regexMatch "^[a-z][a-z0-9-]{0,19}$" (required "project name missing" .Values.name)) }}{{ fail "invalid project name (rulebook/naming.md)" }}{{ end }}
+{{- range $env := include "baseline.envs" . | fromJsonArray }}
+{{- $ns := printf "%s-%s" $.Values.name $env }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $ns }}
+  labels:
+    platform/project: {{ $.Values.name }}
+    platform/env: {{ $env }}
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: LimitRange
+metadata: { name: defaults, namespace: {{ $ns }} }
+spec:
+  limits:
+    - type: Container
+      defaultRequest: { memory: 64Mi, cpu: 50m }
+      default: { memory: 256Mi }
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: { name: quota, namespace: {{ $ns }} }
+spec:
+  hard:
+    limits.memory: {{ index $.Values.quota $env | default (index $.Values.resources.namespaceQuota $env) }}
+    pods: "20"
+{{- end }}

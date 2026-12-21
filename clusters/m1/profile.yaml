@@ -95,7 +95,7 @@ resources:
     prod: 1536Mi
 
 components:                                    # chart versions pinned at runbook step 04+
-  argocd:            { enabled: true, chartVersion: PIN_AT_INSTALL }
+  argocd:            { enabled: true, chartVersion: "10.20.12" }    # app v3.6.6
   ingress:           { enabled: true, chartVersion: PIN_AT_INSTALL }   # traefik chart
   certManager:       { enabled: true, chartVersion: PIN_AT_INSTALL }
   dns01Webhook:      { enabled: true, chartVersion: PIN_AT_INSTALL }   # only if porkbun-webhook

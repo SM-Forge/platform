@@ -1,0 +1,15 @@
+# ArgoCD, resources.size small (ADR 0012). Used by the bootstrap and by platform-argocd.
+dex: { enabled: false }
+notifications: { enabled: false }
+configs:
+  params:
+    server.insecure: true          # TLS terminates at the ingress
+  cm:
+    timeout.reconciliation: 120s   # Git poll interval (no webhooks: private cluster)
+global:
+  priorityClassName: platform-critical
+controller: { resources: { requests: { memory: 256Mi }, limits: { memory: 512Mi } } }
+repoServer: { resources: { requests: { memory: 128Mi }, limits: { memory: 384Mi } } }
+server: { resources: { requests: { memory: 64Mi }, limits: { memory: 192Mi } } }
+applicationSet: { resources: { requests: { memory: 64Mi }, limits: { memory: 128Mi } } }
+redis: { resources: { requests: { memory: 32Mi }, limits: { memory: 128Mi } } }

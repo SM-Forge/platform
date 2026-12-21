@@ -1,0 +1,8 @@
+# Values = clusters/<cluster>/profile.yaml + gitops/projects/<project>/project.yaml.
+name: ""
+environments: []
+quota: {}                    # optional per-env override of resources.namespaceQuota
+# shortcut: K3s default pod + service CIDRs; move to the profile when an EKS cluster exists.
+clusterCIDRs: [10.42.0.0/16, 10.43.0.0/16]
+ingressNamespace: ingress
+ingressPodLabel: { platform/ingress: "true" }   # set by the app chart on pods behind an Ingress

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: project-baseline
+description: Namespaces, quotas, NetworkPolicies and AppProject for one project (ADR 0004, 0012)
+type: application
+version: 0.1.0

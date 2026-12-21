@@ -1,0 +1,5 @@
+apiVersion: v2
+name: root
+description: Platform root app; values = clusters/<cluster>/profile.yaml
+type: application
+version: 0.1.0
