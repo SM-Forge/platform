@@ -24,3 +24,35 @@ spec:
     automated: { prune: true, selfHeal: true }
     syncOptions: [ServerSideApply=true]
 {{- end }}
+{{- if $c.infisicalOperator.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-infisical
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-20" }
+spec:
+  project: default
+  sources:
+    - repoURL: https://dl.cloudsmith.io/public/infisical/helm-charts/helm/charts/
+      chart: secrets-operator
+      targetRevision: {{ $c.infisicalOperator.chartVersion | quote }}
+      helm:
+        releaseName: infisical-operator
+        valuesObject:
+          hostAPI: {{ printf "%s/api" (trimSuffix "/" .Values.infisical.siteUrl) | quote }}
+          installCRDs: true
+          defaultResourcesHelmHooks: false   # we ship our own connection/auth (gitops/platform/infisical)
+          # shortcut: chart has no priorityClassName value, so the operator runs at default priority (128Mi limit); patch if it ever gets evicted.
+          controllerManager: { manager: { resources: { requests: { memory: 64Mi, cpu: 10m }, limits: { memory: 128Mi } } } }
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: main
+      path: gitops/platform/infisical
+      helm:
+        valueFiles: [../../../clusters/{{ .Values.cluster.name }}/profile.yaml]
+  destination: { server: https://kubernetes.default.svc, namespace: infisical }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true, SkipDryRunOnMissingResource=true]
+{{- end }}

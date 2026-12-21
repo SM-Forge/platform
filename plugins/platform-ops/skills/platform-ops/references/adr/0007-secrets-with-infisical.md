@@ -1,6 +1,6 @@
 # ADR 0007 — Secrets in Infisical, synced by its operator
 
-- **Status:** Accepted (2026-12-21)
+- **Status:** Accepted (2026-12-21), amended by ADR 0016 (isolation)
 
 ## Context
 

@@ -1,0 +1,48 @@
+# ADR 0016: app namespaces may only sync their own Infisical project/env into themselves.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: infisical-project-isolation
+  annotations: { argocd.argoproj.io/sync-wave: "-30" }
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions: [{ key: platform/project, operator: Exists }]
+    resourceRules:
+      - apiGroups: [secrets.infisical.com]
+        apiVersions: ["*"]
+        resources: ["*"]
+        operations: [CREATE, UPDATE]
+  variables:
+    - name: labels
+      expression: "has(namespaceObject.metadata.labels) ? namespaceObject.metadata.labels : {}"
+    - name: isStatic
+      expression: "request.kind.kind == 'InfisicalStaticSecret'"
+  validations:
+    - expression: "variables.isStatic"
+      message: "Only InfisicalStaticSecret is allowed in app namespaces (ADR 0016)."
+    - expression: >-
+        !variables.isStatic ||
+        ('platform/infisical-project-id' in variables.labels && 'platform/env' in variables.labels &&
+         object.spec.sources.all(s,
+           has(s.projectId) && s.projectId == variables.labels['platform/infisical-project-id'] &&
+           s.environmentSlug == variables.labels['platform/env'] &&
+           (!has(s.projectSlug) || s.projectSlug == '')))
+      message: "Sources must be this namespace's own Infisical project and environment, by projectId (ADR 0016)."
+    - expression: >-
+        !variables.isStatic ||
+        (has(object.spec.infisicalAuthRef) &&
+         object.spec.infisicalAuthRef.namespace == 'infisical' && object.spec.infisicalAuthRef.name == 'cluster')
+      message: "infisicalAuthRef must be infisical/cluster (ADR 0016)."
+    - expression: "!variables.isStatic || object.spec.targets.all(t, t.namespace == object.metadata.namespace)"
+      message: "Targets must be in the same namespace (ADR 0016)."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: infisical-project-isolation
+  annotations: { argocd.argoproj.io/sync-wave: "-30" }
+spec:
+  policyName: infisical-project-isolation
+  validationActions: [Deny]

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: infisical-config
+description: Cluster-wide Infisical connection and Universal Auth (runbook 05); values = cluster profile
+type: application
+version: 0.1.0

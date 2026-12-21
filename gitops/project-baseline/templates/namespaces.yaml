@@ -9,6 +9,7 @@ metadata:
   labels:
     platform/project: {{ $.Values.name }}
     platform/env: {{ $env }}
+    platform/infisical-project-id: {{ required "infisicalProjectId missing in project.yaml (ADR 0016)" $.Values.infisicalProjectId | quote }}
     pod-security.kubernetes.io/enforce: restricted
 ---
 apiVersion: v1
