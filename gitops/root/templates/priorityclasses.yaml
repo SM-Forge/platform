@@ -1,0 +1,14 @@
+# ADR 0012. Also applied by hand before the ArgoCD bootstrap (its pods use platform-critical).
+{{- range $name, $pc := dict "platform-critical" (dict "value" 100000) "prod" (dict "value" 1000) "staging" (dict "value" 100 "never" true) }}
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: {{ $name }}
+  annotations: { argocd.argoproj.io/sync-wave: "-30" }
+value: {{ $pc.value }}
+globalDefault: false
+{{- if $pc.never }}
+preemptionPolicy: Never
+{{- end }}
+{{- end }}

@@ -25,8 +25,10 @@ gitops/
   projects/                   # empty for now (rulebook/add-a-project.md)
 ```
 
-Pin every upstream chart: write the version chosen today into
-`components.<x>.chartVersion` in the profile (replace `PIN_AT_INSTALL`).
+Pin each upstream chart when its Application is added: write the version
+chosen that day into `components.<x>.chartVersion` (replace `PIN_AT_INSTALL`).
+`platform-apps.yaml` gets only the `argocd` block in this step; steps 05–08 each
+add their component's block, so nothing installs before its own step.
 
 **`gitops/bootstrap/root-${cluster.name}.yaml`**
 
@@ -182,6 +184,10 @@ redis: { resources: { requests: { memory: 32Mi }, limits: { memory: 128Mi } } }
 ```
 
 ```bash
+# ArgoCD pods use priorityClassName platform-critical: create the classes first
+# (the root app adopts them afterwards).
+helm template root gitops/root -f clusters/${cluster.name}/profile.yaml \
+  -s templates/priorityclasses.yaml | kubectl apply -f -
 helm repo add argo https://argoproj.github.io/argo-helm
 helm upgrade --install argocd argo/argo-cd -n argocd --create-namespace \
   --version ${components.argocd.chartVersion} -f gitops/platform/argocd/values.yaml
@@ -218,7 +224,7 @@ spec: { podSelector: {}, policyTypes: [Egress] }
 EOF
 kubectl -n np-test exec a -- wget -T 3 -qO- https://example.com && echo "NOT ENFORCED" || echo "enforced"
 kubectl delete ns np-test
-grep -c PIN_AT_INSTALL clusters/${cluster.name}/profile.yaml   # 0 for enabled components
+grep -c PIN_AT_INSTALL clusters/${cluster.name}/profile.yaml   # 0 for enabled components once step 08 is done
 ```
 
 ## Undo

@@ -1,0 +1,60 @@
+# One Application per service file x environment (rulebook/add-a-service.md).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: services
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "10" }
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - git:
+              repoURL: {{ include "root.repoURL" . }}
+              revision: main
+              files: [{ path: "gitops/projects/*/services/*.yaml" }]
+          - list:
+              # environments listed in the service file
+              elementsYaml: '{{`{{ range .environments }}- env: {{ . }}{{ "\n" }}{{ end }}`}}'
+      # ...that this cluster hosts
+      selector:
+        matchExpressions:
+          - { key: env, operator: In, values: {{ toJson .Values.cluster.environments }} }
+  template:
+    metadata:
+      name: '{{`{{.service}}-{{.env}}`}}'
+    spec:
+      project: '{{`{{.project}}`}}'
+      sources:
+        - repoURL: ghcr.io/{{ lower .Values.org.name }}/charts
+          chart: app
+          targetRevision: '{{`{{.chartVersion}}`}}'
+          helm:
+            valueFiles:
+              - '$values/values/common.yaml'
+              - '$values/values/{{`{{.env}}`}}.yaml'
+            valuesObject:
+              global:
+                env: '{{`{{.env}}`}}'
+                project: '{{`{{.project}}`}}'
+                baseDomain: {{ .Values.dns.baseDomain }}
+                stagingLabel: {{ .Values.dns.stagingLabel }}
+                ingressClassName: {{ .Values.ingress.controller }}
+                storageClass: {{ .Values.storage.class }}
+                clusterIssuer: letsencrypt
+                priorityClassName: '{{`{{.env}}`}}'
+                database:
+                  host: 'pg-{{`{{.env}}`}}-rw.db-{{`{{.env}}`}}.svc'
+        - repoURL: 'https://github.com/{{ .Values.org.name }}/{{`{{.service}}`}}-cd'
+          targetRevision: main
+          ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{`{{.project}}-{{.env}}`}}'
+      syncPolicy:
+        automated: { prune: true, selfHeal: true }
+        syncOptions: [RespectIgnoreDifferences=true]
+  templatePatch: |
+{{ .Files.Get "files/services-template-patch.yaml" | indent 4 }}
