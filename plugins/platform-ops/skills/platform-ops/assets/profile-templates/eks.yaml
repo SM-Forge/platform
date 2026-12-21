@@ -1,0 +1,65 @@
+# TEMPLATE — AWS EKS (runbook 02c, NOT YET TESTED — design level only).
+# Copy to clusters/<name>/profile.yaml and run the intake.
+
+org:
+  name: null
+  automationApp: { name: null, privateKeyRef: "infisical:/platform/prod/github#AUTOMATION_APP_PRIVATE_KEY" }
+  prodReviewers: null
+sonar: { organization: null }
+infisical: { siteUrl: null }
+
+cluster:
+  name: null                                   # e.g. eks-prod
+  target: eks
+  arch: arm64                                  # Graviton nodes are cheaper; images are multi-arch anyway
+  environments: [prod]                         # typical: prod here, staging stays on m1/vps (ADR 0001)
+  apiServerName: null                          # EKS endpoint (private endpoint + VPN recommended)
+
+host:
+  eks:
+    region: null
+    nodeInstanceType: null                     # e.g. t4g.medium
+
+access:
+  mode: public                                 # or private via Netbird routing peer
+  netbird:
+    enabled: false
+
+ingress: { controller: aws-load-balancer, exposure: loadBalancer }
+storage: { class: gp3 }
+
+dns:
+  baseDomain: null
+  stagingLabel: stg
+  records: { provider: route53 }
+
+tls:
+  dns01: { provider: route53, credentialsRef: "manual:IRSA role for cert-manager, no static key" }
+  acmeEmailRef: "infisical:/platform/prod/acme#EMAIL"
+
+postgres:
+  mode: external                               # RDS; or cnpg with gp3 volumes
+  external: { hostRef: null }
+  backups: { enabled: true }
+
+secrets: { provider: infisical, machineIdentityRef: null }
+
+observability:
+  enabled: true
+  grafanaCloud: { credentialsRef: "infisical:/platform/prod/grafana-cloud" }
+  alerting: { channel: telegram, telegramRef: "infisical:/platform/prod/telegram" }
+
+ci: { platforms: [linux/amd64, linux/arm64], stagingTrigger: tag }
+
+resources:
+  size: large
+  stagingDefaultReplicas: 0
+  namespaceQuota: { staging: 1Gi, prod: 4Gi }
+
+components:
+  argocd:            { enabled: true, chartVersion: PIN_AT_INSTALL }
+  ingress:           { enabled: true, chartVersion: PIN_AT_INSTALL }   # aws-load-balancer-controller
+  certManager:       { enabled: true, chartVersion: PIN_AT_INSTALL }
+  infisicalOperator: { enabled: true, chartVersion: PIN_AT_INSTALL }
+  observability:     { enabled: true, chartVersion: PIN_AT_INSTALL }
+  appChart:          { enabled: true, chartVersion: PIN_AT_INSTALL }

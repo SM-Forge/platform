@@ -1,0 +1,441 @@
+# Intake questionnaire.
+#
+# An agent MUST go through the relevant questions before implementing anything
+# (see SKILL.md §1). Answers are written to clusters/<cluster>/profile.yaml at
+# the path given by `key`, then validated with profile.schema.json.
+#
+# Fields:
+#   key         dotted path in profile.yaml
+#   phase       when it is needed: org | cluster | host | access | dns | data |
+#               secrets | observability | ci | resources | project | service
+#   ask         the question, as you would put it to the user
+#   type        string | integer | boolean | enum | list | object | secret-ref
+#   options     allowed values (enum)
+#   default     proposed value (always show it; the user confirms or changes)
+#   required    true = must have a value before the phase can run
+#   skip_when   condition on other keys; if true, don't ask (leave unset)
+#   affects     runbook steps / ADRs that read this key
+#   why         one line to help the user decide
+#
+# secret-ref answers are references, never values:
+#   infisical:/<infisical-project>/<env>/<folder>#<KEY>
+#   manual:<description of where the user keeps it>
+
+questions:
+
+  # ── org ──────────────────────────────────────────────────────────────────
+  - key: org.name
+    phase: org
+    ask: What is the GitHub organisation name?
+    type: string
+    required: true
+    affects: [runbook/00, runbook/10, adr/0010]
+  - key: org.automationApp.name
+    phase: org
+    ask: Name of the GitHub App used for cross-repo dispatch and -cd commits?
+    type: string
+    default: "<org.name>-automation"
+    required: true
+    affects: [runbook/00, runbook/10]
+  - key: org.automationApp.privateKeyRef
+    phase: org
+    ask: Where is the GitHub App private key stored (reference only)?
+    type: secret-ref
+    default: "infisical:/platform/prod/github#AUTOMATION_APP_PRIVATE_KEY"
+    required: true
+  - key: org.prodReviewers
+    phase: org
+    ask: Which GitHub users must approve prod promotions?
+    type: list
+    required: true
+    affects: [adr/0010, rulebook/release-flow]
+  - key: sonar.organization
+    phase: org
+    ask: SonarCloud organisation key?
+    type: string
+    default: "<org.name>"
+    required: true
+  - key: infisical.siteUrl
+    phase: org
+    ask: Which Infisical Cloud region is your account in?
+    type: enum
+    options: ["https://app.infisical.com", "https://eu.infisical.com"]
+    required: true
+    why: The operator must talk to the region that holds your data.
+
+  # ── cluster ──────────────────────────────────────────────────────────────
+  - key: cluster.name
+    phase: cluster
+    ask: Short name of this cluster (used in folder names and Argo labels)?
+    type: string
+    default: m1
+    required: true
+  - key: cluster.target
+    phase: cluster
+    ask: What does this cluster run on?
+    type: enum
+    options: [colima-macos, linux-k3s, eks]
+    required: true
+    affects: [runbook/01, runbook/02a, runbook/02b, runbook/02c, adr/0002]
+  - key: cluster.arch
+    phase: cluster
+    ask: CPU architecture of the nodes?
+    type: enum
+    options: [arm64, amd64]
+    required: true
+    why: Images are built for both; this only drives host tooling downloads.
+  - key: cluster.environments
+    phase: cluster
+    ask: Which environments are hosted on this cluster?
+    type: list
+    options: [staging, prod]
+    default: [staging, prod]
+    required: true
+    affects: [adr/0001, adr/0004, runbook/04]
+  - key: cluster.kubernetesVersion
+    phase: cluster
+    ask: Which Kubernetes/K3s version to pin?
+    type: string
+    default: "latest stable K3s at install time (pin the exact vX.Y.Z+k3sN)"
+    required: true
+    skip_when: "cluster.target == 'eks'"
+  - key: cluster.apiServerName
+    phase: cluster
+    ask: DNS name used to reach the Kubernetes API (added to the API cert SANs)?
+    type: string
+    default: "k8s-<cluster.name>.<netbird dns domain>"
+    required: true
+    why: Lets kubectl work over Netbird without exposing an IP.
+
+  # ── host (target specific) ───────────────────────────────────────────────
+  - key: host.colima.profile
+    phase: host
+    ask: Colima profile name?
+    type: string
+    default: platform
+    skip_when: "cluster.target != 'colima-macos'"
+  - key: host.colima.cpu
+    phase: host
+    ask: vCPUs for the VM?
+    type: integer
+    default: 4
+    skip_when: "cluster.target != 'colima-macos'"
+  - key: host.colima.memoryGiB
+    phase: host
+    ask: RAM for the VM in GiB (leave ~2 GiB to macOS)?
+    type: integer
+    default: 6
+    skip_when: "cluster.target != 'colima-macos'"
+  - key: host.colima.diskGiB
+    phase: host
+    ask: VM disk size in GiB (check free space with `df -h /` first)?
+    type: integer
+    default: 50
+    skip_when: "cluster.target != 'colima-macos'"
+  - key: host.macos.unattendedBoot
+    phase: host
+    ask: >-
+      After a power loss/reboot, Colima only starts once your user logs in.
+      FileVault blocks auto-login. Choose: keep FileVault and log in manually
+      after a reboot ("manual-login"), or disable FileVault and enable
+      auto-login ("auto-login").
+    type: enum
+    options: [manual-login, auto-login]
+    default: manual-login
+    required: true
+    skip_when: "cluster.target != 'colima-macos'"
+    why: Security (disk encryption) vs. unattended recovery.
+  - key: host.linux.distro
+    phase: host
+    ask: Linux distribution of the server?
+    type: enum
+    options: [ubuntu-24.04, debian-12, other]
+    default: ubuntu-24.04
+    skip_when: "cluster.target != 'linux-k3s'"
+  - key: host.eks.region
+    phase: host
+    ask: AWS region?
+    type: string
+    skip_when: "cluster.target != 'eks'"
+  - key: host.eks.nodeInstanceType
+    phase: host
+    ask: Node instance type (e.g. t4g.medium for arm64)?
+    type: string
+    skip_when: "cluster.target != 'eks'"
+
+  # ── access ───────────────────────────────────────────────────────────────
+  - key: access.mode
+    phase: access
+    ask: Are apps reachable only through the VPN (private) or also from the internet (public)?
+    type: enum
+    options: [private, public]
+    default: private
+    required: true
+    affects: [adr/0008, runbook/03, runbook/06]
+  - key: access.netbird.enabled
+    phase: access
+    ask: Join this cluster to your Netbird network?
+    type: boolean
+    default: true
+  - key: access.netbird.peerGroup
+    phase: access
+    ask: Netbird group for this cluster's peers?
+    type: string
+    default: "platform-<cluster.name>"
+    skip_when: "access.netbird.enabled == false"
+  - key: access.netbird.allowedGroups
+    phase: access
+    ask: Which Netbird groups (your devices) may reach this cluster?
+    type: list
+    default: [admins]
+    required: true
+    skip_when: "access.netbird.enabled == false"
+  - key: access.netbird.setupKeyRef
+    phase: access
+    ask: Where is the Netbird setup key stored (reference only)?
+    type: secret-ref
+    default: "infisical:/platform/prod/netbird#SETUP_KEY_<CLUSTER>"
+    skip_when: "access.netbird.enabled == false"
+  - key: ingress.controller
+    phase: access
+    ask: Ingress controller?
+    type: enum
+    options: [traefik, ingress-nginx, aws-load-balancer]
+    default: traefik
+    required: true
+  - key: ingress.exposure
+    phase: access
+    ask: >-
+      How is the ingress reached? hostPort = binds 80/443 on the node (single
+      node, Netbird), loadBalancer = cloud LB.
+    type: enum
+    options: [hostPort, loadBalancer]
+    default: hostPort
+    required: true
+  - key: storage.class
+    phase: access
+    ask: Default StorageClass?
+    type: string
+    default: local-path
+    required: true
+    why: local-path on K3s, gp3 on EKS.
+
+  # ── dns / tls ────────────────────────────────────────────────────────────
+  - key: dns.baseDomain
+    phase: dns
+    ask: Base domain for this cluster's apps?
+    type: string
+    default: s.mustapha.fyi
+    required: true
+  - key: dns.stagingLabel
+    phase: dns
+    ask: Label inserted for staging hostnames (<service>.<project>.<label>.<base>)?
+    type: string
+    default: stg
+    required: true
+  - key: dns.records.provider
+    phase: dns
+    ask: >-
+      Where do the A records for app hostnames live? netbird-zone = Netbird
+      custom DNS zone (nothing public), public = at the domain's DNS provider.
+    type: enum
+    options: [netbird-zone, porkbun, route53, manual]
+    default: netbird-zone
+    required: true
+    affects: [adr/0009, runbook/06]
+  - key: tls.dns01.provider
+    phase: dns
+    ask: >-
+      How does cert-manager prove domain ownership (DNS-01)? porkbun-webhook =
+      free, community-maintained webhook; route53 = delegate the sub-zone to
+      AWS Route 53 (~0.50 USD/month, native cert-manager support, EKS-ready);
+      acme-dns = CNAME delegation to an acme-dns server.
+    type: enum
+    options: [porkbun-webhook, route53, cloudflare, acme-dns]
+    required: true
+    affects: [adr/0009, runbook/06]
+    why: No official Porkbun solver exists; this is a reliability vs. cost choice.
+  - key: tls.dns01.credentialsRef
+    phase: dns
+    ask: Where are the DNS provider API credentials stored (reference only)?
+    type: secret-ref
+    default: "infisical:/platform/prod/dns#API_KEY"
+    required: true
+  - key: tls.acmeEmailRef
+    phase: dns
+    ask: Where is the e-mail for Let's Encrypt expiry notices stored (reference only — it must not be in a public repo)?
+    type: secret-ref
+    default: "infisical:/platform/prod/acme#EMAIL"
+    required: true
+
+  # ── data ─────────────────────────────────────────────────────────────────
+  - key: postgres.mode
+    phase: data
+    ask: Postgres in the cluster (cnpg) or an external managed database (external, e.g. RDS)?
+    type: enum
+    options: [cnpg, external]
+    default: cnpg
+    required: true
+    affects: [adr/0006, runbook/07]
+  - key: postgres.version
+    phase: data
+    ask: PostgreSQL major version?
+    type: integer
+    default: 17
+    skip_when: "postgres.mode != 'cnpg'"
+  - key: postgres.instances
+    phase: data
+    ask: Size of each Postgres instance per environment (memory, storage)?
+    type: object
+    default: {staging: {memory: 384Mi, storage: 5Gi}, prod: {memory: 512Mi, storage: 10Gi}}
+    skip_when: "postgres.mode != 'cnpg'"
+  - key: postgres.external.hostRef
+    phase: data
+    ask: Reference to the external Postgres host/port per environment?
+    type: secret-ref
+    skip_when: "postgres.mode != 'external'"
+  - key: postgres.backups.enabled
+    phase: data
+    ask: Enable Postgres backups (needs object storage)?
+    type: boolean
+    default: false
+    why: Deliberately off on the M1 (ADR 0006). Turn on before real users.
+
+  # ── secrets ──────────────────────────────────────────────────────────────
+  - key: secrets.machineIdentityRef
+    phase: secrets
+    ask: >-
+      Where are this cluster's Infisical machine identity credentials (Universal
+      Auth client id/secret) kept? They are created once by you.
+    type: secret-ref
+    default: "manual:password manager entry 'infisical-<cluster.name>'"
+    required: true
+    affects: [runbook/05]
+
+  # ── observability ────────────────────────────────────────────────────────
+  - key: observability.enabled
+    phase: observability
+    ask: Ship metrics and logs to Grafana Cloud?
+    type: boolean
+    default: true
+  - key: observability.grafanaCloud.credentialsRef
+    phase: observability
+    ask: Where are the Grafana Cloud access token and endpoints stored?
+    type: secret-ref
+    default: "infisical:/platform/prod/grafana-cloud"
+    skip_when: "observability.enabled == false"
+  - key: observability.alerting.channel
+    phase: observability
+    ask: Where should alerts go?
+    type: enum
+    options: [telegram, email, discord, none]
+    default: telegram
+  - key: observability.alerting.telegramRef
+    phase: observability
+    ask: Where are the Telegram bot token and chat id stored?
+    type: secret-ref
+    default: "infisical:/platform/prod/telegram"
+    skip_when: "observability.alerting.channel != 'telegram'"
+
+  # ── ci ───────────────────────────────────────────────────────────────────
+  - key: ci.platforms
+    phase: ci
+    ask: Which image architectures does CI build?
+    type: list
+    options: [linux/amd64, linux/arm64]
+    default: [linux/amd64, linux/arm64]
+    required: true
+    affects: [adr/0010]
+  - key: ci.stagingTrigger
+    phase: ci
+    ask: What promotes a build to staging — a release tag (vX.Y.Z) or every push to main?
+    type: enum
+    options: [tag, main]
+    default: tag
+    required: true
+
+  # ── resources ────────────────────────────────────────────────────────────
+  - key: resources.size
+    phase: resources
+    ask: Resource preset for platform components (small = 8 GB host)?
+    type: enum
+    options: [small, medium, large]
+    default: small
+    required: true
+    affects: [adr/0012]
+  - key: resources.stagingDefaultReplicas
+    phase: resources
+    ask: Default replica count for staging services (0 = scaled down until you need them)?
+    type: integer
+    default: 0
+  - key: resources.namespaceQuota
+    phase: resources
+    ask: Memory quota (sum of limits) per app namespace?
+    type: object
+    default: {staging: 1Gi, prod: 1536Mi}
+
+  # ── project (asked by rulebook/add-a-project.md, not stored in profile) ──
+  - key: project.name
+    phase: project
+    ask: Project name (lowercase, a-z0-9-, max 20 chars)?
+    type: string
+    required: true
+  - key: project.description
+    phase: project
+    ask: One-line description of the project?
+    type: string
+    required: true
+  - key: project.environments
+    phase: project
+    ask: Environments for this project?
+    type: list
+    default: [staging, prod]
+  - key: project.repoLayout
+    phase: project
+    ask: Mono-repo (one repo, several services) or multi-repo?
+    type: enum
+    options: [mono, multi]
+    required: true
+
+  # ── service (asked by rulebook/add-a-service.md) ─────────────────────────
+  - key: service.name
+    phase: service
+    ask: Service name (lowercase, a-z0-9-, max 30 chars)?
+    type: string
+    required: true
+  - key: service.language
+    phase: service
+    ask: Language / template?
+    type: enum
+    options: [typescript, python, go, java]
+    required: true
+  - key: service.sourcePath
+    phase: service
+    ask: Path of the service inside the repo (mono-repo only)?
+    type: string
+    default: "."
+  - key: service.exposed
+    phase: service
+    ask: Does it need a hostname (HTTP ingress)?
+    type: boolean
+    default: true
+  - key: service.port
+    phase: service
+    ask: Container port?
+    type: integer
+    default: 8080
+  - key: service.healthPath
+    phase: service
+    ask: HTTP readiness/liveness path?
+    type: string
+    default: /health
+  - key: service.database
+    phase: service
+    ask: Does it need a Postgres database?
+    type: boolean
+    default: false
+  - key: service.memory
+    phase: service
+    ask: Memory request / limit?
+    type: string
+    default: "128Mi / 256Mi (java: 256Mi / 512Mi)"

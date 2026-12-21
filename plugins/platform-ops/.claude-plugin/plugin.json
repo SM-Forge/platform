@@ -1,0 +1,8 @@
+{
+  "name": "platform-ops",
+  "description": "Build and operate the GitOps Kubernetes platform: intake-first setup of K3s/EKS clusters, projects, services, releases and day-2 operations.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Platform maintainers"
+  }
+}

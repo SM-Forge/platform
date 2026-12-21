@@ -1,0 +1,101 @@
+# TEMPLATE — macOS host running K3s in a Colima VM (runbook 02a).
+# Copy to clusters/<name>/profile.yaml and run the intake. Nothing here is confirmed.
+
+org:
+  name: null                                   # INTAKE: new GitHub org, not created yet
+  automationApp:
+    name: null                                 # INTAKE: default "<org>-automation"
+    privateKeyRef: "infisical:/platform/prod/github#AUTOMATION_APP_PRIVATE_KEY"
+  prodReviewers: null                          # INTAKE: your GitHub username
+
+sonar:
+  organization: null                           # INTAKE: usually = org.name
+
+infisical:
+  siteUrl: null                                # INTAKE: US or EU cloud region
+
+cluster:
+  name: null                                   # e.g. m1
+  target: colima-macos
+  arch: arm64
+  environments: [staging, prod]
+  kubernetesVersion: PIN_AT_INSTALL            # exact vX.Y.Z+k3sN, latest stable at install
+  apiServerName: null                          # INTAKE: Netbird DNS name of the VM peer
+
+host:
+  colima:
+    profile: platform
+    cpu: 4
+    memoryGiB: 6
+    diskGiB: 50
+  macos:
+    unattendedBoot: manual-login               # FileVault kept on (ADR 0002)
+
+access:
+  mode: private
+  netbird:
+    enabled: true
+    peerGroup: null                              # platform-<cluster.name>
+    allowedGroups: null                        # INTAKE: Netbird group(s) of your own devices
+    setupKeyRef: null                            # infisical:/platform/prod/netbird#SETUP_KEY_<CLUSTER>
+
+ingress:
+  controller: traefik
+  exposure: hostPort
+
+storage:
+  class: local-path
+
+dns:
+  baseDomain: null                             # one sub-domain per cluster, e.g. s.mustapha.fyi
+  stagingLabel: stg
+  records:
+    provider: netbird-zone                     # no public A records (ADR 0009)
+
+tls:
+  dns01:
+    provider: null                             # INTAKE: porkbun-webhook | route53 (ADR 0009)
+    credentialsRef: "infisical:/platform/prod/dns#API_KEY"
+  acmeEmailRef: "infisical:/platform/prod/acme#EMAIL"
+
+postgres:
+  mode: cnpg
+  version: 17
+  instances:
+    staging: { memory: 384Mi, storage: 5Gi }
+    prod:    { memory: 512Mi, storage: 10Gi }
+  backups:
+    enabled: false                             # deliberate, ADR 0006
+
+secrets:
+  provider: infisical
+  machineIdentityRef: null                     # manual:password manager entry 'infisical-<cluster>'
+
+observability:
+  enabled: true
+  grafanaCloud:
+    credentialsRef: "infisical:/platform/prod/grafana-cloud"
+  alerting:
+    channel: telegram
+    telegramRef: "infisical:/platform/prod/telegram"
+
+ci:
+  platforms: [linux/amd64, linux/arm64]
+  stagingTrigger: tag
+
+resources:
+  size: small
+  stagingDefaultReplicas: 0
+  namespaceQuota:
+    staging: 1Gi
+    prod: 1536Mi
+
+components:                                    # chart versions pinned at runbook step 04+
+  argocd:            { enabled: true, chartVersion: PIN_AT_INSTALL }
+  ingress:           { enabled: true, chartVersion: PIN_AT_INSTALL }   # traefik chart
+  certManager:       { enabled: true, chartVersion: PIN_AT_INSTALL }
+  dns01Webhook:      { enabled: true, chartVersion: PIN_AT_INSTALL }   # only if porkbun-webhook
+  cnpg:              { enabled: true, chartVersion: PIN_AT_INSTALL }
+  infisicalOperator: { enabled: true, chartVersion: PIN_AT_INSTALL }
+  observability:     { enabled: true, chartVersion: PIN_AT_INSTALL }   # grafana k8s-monitoring
+  appChart:          { enabled: true, chartVersion: PIN_AT_INSTALL }   # <org>/charts/app

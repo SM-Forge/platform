@@ -1,0 +1,73 @@
+# TEMPLATE — Linux VPS running K3s directly on the host (runbook 02b).
+# Copy to clusters/<name>/profile.yaml and run the intake. Nothing here is
+# confirmed. Differences from m1 are commented.
+
+org:
+  name: null
+  automationApp: { name: null, privateKeyRef: "infisical:/platform/prod/github#AUTOMATION_APP_PRIVATE_KEY" }
+  prodReviewers: null
+sonar: { organization: null }
+infisical: { siteUrl: null }
+
+cluster:
+  name: null                                   # e.g. vps1
+  target: linux-k3s
+  arch: null                                   # amd64 on most VPS, arm64 on Ampere/Graviton-like
+  environments: [staging, prod]
+  kubernetesVersion: PIN_AT_INSTALL
+  apiServerName: null
+
+host:
+  linux:
+    distro: ubuntu-24.04
+
+access:
+  mode: private                                # public would add a public LB/ingress hostname (ADR 0008)
+  netbird:
+    enabled: true
+    peerGroup: null                            # platform-<name>
+    allowedGroups: null
+    setupKeyRef: null
+
+ingress: { controller: traefik, exposure: hostPort }
+storage: { class: local-path }
+
+dns:
+  baseDomain: null                             # e.g. v.mustapha.fyi — one sub-domain per cluster
+  stagingLabel: stg
+  records: { provider: netbird-zone }
+
+tls:
+  dns01: { provider: null, credentialsRef: "infisical:/platform/prod/dns#API_KEY" }
+  acmeEmailRef: "infisical:/platform/prod/acme#EMAIL"
+
+postgres:
+  mode: cnpg
+  version: 17
+  instances:
+    staging: { memory: 512Mi, storage: 10Gi }
+    prod:    { memory: 1Gi,   storage: 20Gi }
+  backups: { enabled: false }                  # strongly consider true on a VPS (ADR 0006)
+
+secrets: { provider: infisical, machineIdentityRef: null }
+
+observability:
+  enabled: true
+  grafanaCloud: { credentialsRef: "infisical:/platform/prod/grafana-cloud" }
+  alerting: { channel: telegram, telegramRef: "infisical:/platform/prod/telegram" }
+
+ci: { platforms: [linux/amd64, linux/arm64], stagingTrigger: tag }
+
+resources:
+  size: medium
+  stagingDefaultReplicas: 0
+  namespaceQuota: { staging: 1Gi, prod: 2Gi }
+
+components:
+  argocd:            { enabled: true, chartVersion: PIN_AT_INSTALL }
+  ingress:           { enabled: true, chartVersion: PIN_AT_INSTALL }
+  certManager:       { enabled: true, chartVersion: PIN_AT_INSTALL }
+  cnpg:              { enabled: true, chartVersion: PIN_AT_INSTALL }
+  infisicalOperator: { enabled: true, chartVersion: PIN_AT_INSTALL }
+  observability:     { enabled: true, chartVersion: PIN_AT_INSTALL }
+  appChart:          { enabled: true, chartVersion: PIN_AT_INSTALL }

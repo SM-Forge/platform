@@ -1,0 +1,11 @@
+# Never commit cluster access or secrets (ADR 0013)
+*.kubeconfig
+kubeconfig*
+.kube/
+.env
+.env.*
+*.pem
+*.key
+.infisical.json
+.DS_Store
+.claude/settings.local.json

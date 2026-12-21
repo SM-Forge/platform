@@ -1,0 +1,105 @@
+# Cluster profile — MacBook Air M1 (8 GB), K3s in a Colima VM.
+#
+# Pre-filled from the design discussion of 2026-12-21. Values marked
+# "INTAKE" are still open: the agent must ask them (SKILL.md §1).
+# Every other value must still be shown to the user and confirmed.
+# This file is in a public repo: references only, no IPs, no e-mails, no secrets.
+
+org:
+  name: SM-Forge                               # existing org; old disposable repos to archive/wipe
+  automationApp:
+    name: sm-forge-automation
+    privateKeyRef: "infisical:/platform/prod/github#AUTOMATION_APP_PRIVATE_KEY"
+  prodReviewers: [Mustapha-Smail]
+
+sonar:
+  organization: sm-forge                       # SonarCloud keys are lowercase
+
+infisical:
+  siteUrl: "https://app.infisical.com"         # US region
+
+cluster:
+  name: m1
+  target: colima-macos
+  arch: arm64
+  environments: [staging, prod]
+  kubernetesVersion: v1.37.4+k3s1              # K3s stable channel on 2026-12-21
+  apiServerName: k8s-m1.netbird.cloud          # Netbird Cloud peer name
+
+host:
+  colima:
+    profile: platform
+    cpu: 4
+    memoryGiB: 6
+    diskGiB: 50
+  macos:
+    unattendedBoot: manual-login               # FileVault kept on (ADR 0002)
+
+access:
+  mode: private
+  netbird:
+    enabled: true
+    peerGroup: platform-m1
+    allowedGroups: [admins]                    # you create it in Netbird and add your devices (runbook 00)
+    setupKeyRef: "infisical:/platform/prod/netbird#SETUP_KEY_M1"
+
+ingress:
+  controller: traefik
+  exposure: hostPort
+
+storage:
+  class: local-path
+
+dns:
+  baseDomain: s.mustapha.fyi
+  stagingLabel: stg
+  records:
+    provider: netbird-zone                     # no public A records (ADR 0009)
+
+tls:
+  dns01:
+    provider: porkbun-webhook                  # chosen at intake; pin by digest + conformance tests
+    credentialsRef: "infisical:/platform/prod/dns"   # folder: API_KEY + SECRET_API_KEY (Porkbun needs both)
+  acmeEmailRef: "infisical:/platform/prod/acme#EMAIL"
+
+postgres:
+  mode: cnpg
+  version: 17
+  instances:
+    staging: { memory: 384Mi, storage: 5Gi }
+    prod:    { memory: 512Mi, storage: 10Gi }
+  backups:
+    enabled: false                             # deliberate, ADR 0006
+
+secrets:
+  provider: infisical
+  machineIdentityRef: "manual:password manager entry 'infisical-m1'"
+
+observability:
+  enabled: true
+  grafanaCloud:
+    credentialsRef: "infisical:/platform/prod/grafana-cloud"
+  alerting:
+    channel: telegram
+    telegramRef: "infisical:/platform/prod/telegram"
+
+ci:
+  platforms: [linux/amd64, linux/arm64]
+  stagingTrigger: tag
+
+resources:
+  size: small
+  stagingDefaultReplicas: 0
+  namespaceQuota:
+    staging: 1Gi
+    prod: 1536Mi
+
+components:                                    # chart versions pinned at runbook step 04+
+  argocd:            { enabled: true, chartVersion: PIN_AT_INSTALL }
+  ingress:           { enabled: true, chartVersion: PIN_AT_INSTALL }   # traefik chart
+  certManager:       { enabled: true, chartVersion: PIN_AT_INSTALL }
+  dns01Webhook:      { enabled: true, chartVersion: PIN_AT_INSTALL }   # only if porkbun-webhook
+  cnpg:              { enabled: true, chartVersion: PIN_AT_INSTALL }
+  infisicalOperator: { enabled: true, chartVersion: PIN_AT_INSTALL }
+  observability:     { enabled: true, chartVersion: PIN_AT_INSTALL }   # grafana k8s-monitoring
+  appChart:          { enabled: true, chartVersion: PIN_AT_INSTALL }   # <org>/charts/app

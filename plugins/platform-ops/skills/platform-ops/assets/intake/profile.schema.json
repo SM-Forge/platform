@@ -1,0 +1,336 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:platform:cluster-profile",
+  "title": "Cluster profile",
+  "description": "Every target-specific setting of one cluster. See assets/intake/questions.yaml for the meaning of each key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["org", "sonar", "infisical", "cluster", "access", "ingress", "storage", "dns", "tls", "postgres", "secrets", "observability", "ci", "resources", "components"],
+  "$defs": {
+    "secretRef": {
+      "type": "string",
+      "pattern": "^(infisical:/[A-Za-z0-9._/-]+(#[A-Z0-9_]+)?|manual:.+)$"
+    },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,29}$" },
+    "quantity": { "type": "string", "pattern": "^[0-9]+(Mi|Gi)$" },
+    "env": { "enum": ["staging", "prod"] },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "chartVersion"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "chartVersion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Exact chart version. PIN_AT_INSTALL is allowed only before runbook step 04."
+        }
+      }
+    }
+  },
+  "properties": {
+    "org": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "automationApp", "prodReviewers"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]{0,38}$" },
+        "automationApp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "privateKeyRef"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "privateKeyRef": { "$ref": "#/$defs/secretRef" }
+          }
+        },
+        "prodReviewers": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+    "sonar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["organization"],
+      "properties": { "organization": { "type": "string", "minLength": 1 } }
+    },
+    "infisical": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["siteUrl"],
+      "properties": { "siteUrl": { "enum": ["https://app.infisical.com", "https://eu.infisical.com"] } }
+    },
+    "cluster": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "target", "arch", "environments", "apiServerName"],
+      "properties": {
+        "name": { "$ref": "#/$defs/name" },
+        "target": { "enum": ["colima-macos", "linux-k3s", "eks"] },
+        "arch": { "enum": ["arm64", "amd64"] },
+        "environments": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/env" } },
+        "kubernetesVersion": { "type": "string" },
+        "apiServerName": { "type": "string", "minLength": 1 }
+      }
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "colima": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["profile", "cpu", "memoryGiB", "diskGiB"],
+          "properties": {
+            "profile": { "$ref": "#/$defs/name" },
+            "cpu": { "type": "integer", "minimum": 2 },
+            "memoryGiB": { "type": "integer", "minimum": 4 },
+            "diskGiB": { "type": "integer", "minimum": 30 }
+          }
+        },
+        "macos": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unattendedBoot"],
+          "properties": { "unattendedBoot": { "enum": ["manual-login", "auto-login"] } }
+        },
+        "linux": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["distro"],
+          "properties": { "distro": { "enum": ["ubuntu-24.04", "debian-12", "other"] } }
+        },
+        "eks": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["region", "nodeInstanceType"],
+          "properties": {
+            "region": { "type": "string" },
+            "nodeInstanceType": { "type": "string" }
+          }
+        }
+      }
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "netbird"],
+      "properties": {
+        "mode": { "enum": ["private", "public"] },
+        "netbird": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "peerGroup": { "type": "string" },
+            "allowedGroups": { "type": "array", "items": { "type": "string" } },
+            "setupKeyRef": { "$ref": "#/$defs/secretRef" }
+          }
+        }
+      }
+    },
+    "ingress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["controller", "exposure"],
+      "properties": {
+        "controller": { "enum": ["traefik", "ingress-nginx", "aws-load-balancer"] },
+        "exposure": { "enum": ["hostPort", "loadBalancer"] }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class"],
+      "properties": { "class": { "type": "string", "minLength": 1 } }
+    },
+    "dns": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["baseDomain", "stagingLabel", "records"],
+      "properties": {
+        "baseDomain": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+        "stagingLabel": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "records": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider"],
+          "properties": { "provider": { "enum": ["netbird-zone", "porkbun", "route53", "manual"] } }
+        }
+      }
+    },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dns01", "acmeEmailRef"],
+      "properties": {
+        "dns01": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "credentialsRef"],
+          "properties": {
+            "provider": { "enum": ["porkbun-webhook", "route53", "cloudflare", "acme-dns"] },
+            "credentialsRef": { "$ref": "#/$defs/secretRef" }
+          }
+        },
+        "acmeEmailRef": { "$ref": "#/$defs/secretRef" }
+      }
+    },
+    "postgres": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "backups"],
+      "properties": {
+        "mode": { "enum": ["cnpg", "external"] },
+        "version": { "type": "integer", "minimum": 15 },
+        "instances": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^(staging|prod)$": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["memory", "storage"],
+              "properties": {
+                "memory": { "$ref": "#/$defs/quantity" },
+                "storage": { "$ref": "#/$defs/quantity" }
+              }
+            }
+          }
+        },
+        "external": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "hostRef": { "$ref": "#/$defs/secretRef" } }
+        },
+        "backups": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": { "enabled": { "type": "boolean" } }
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "machineIdentityRef"],
+      "properties": {
+        "provider": { "const": "infisical" },
+        "machineIdentityRef": { "$ref": "#/$defs/secretRef" }
+      }
+    },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "alerting"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "grafanaCloud": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "credentialsRef": { "$ref": "#/$defs/secretRef" } }
+        },
+        "alerting": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["channel"],
+          "properties": {
+            "channel": { "enum": ["telegram", "email", "discord", "none"] },
+            "telegramRef": { "$ref": "#/$defs/secretRef" }
+          }
+        }
+      }
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["platforms", "stagingTrigger"],
+      "properties": {
+        "platforms": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "enum": ["linux/amd64", "linux/arm64"] } },
+        "stagingTrigger": { "enum": ["tag", "main"] }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "stagingDefaultReplicas", "namespaceQuota"],
+      "properties": {
+        "size": { "enum": ["small", "medium", "large"] },
+        "stagingDefaultReplicas": { "type": "integer", "minimum": 0 },
+        "namespaceQuota": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["staging", "prod"],
+          "properties": {
+            "staging": { "$ref": "#/$defs/quantity" },
+            "prod": { "$ref": "#/$defs/quantity" }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "description": "Platform components and their pinned Helm chart versions.",
+      "additionalProperties": false,
+      "required": ["argocd", "ingress", "certManager", "infisicalOperator", "observability"],
+      "properties": {
+        "argocd": { "$ref": "#/$defs/component" },
+        "ingress": { "$ref": "#/$defs/component" },
+        "certManager": { "$ref": "#/$defs/component" },
+        "dns01Webhook": { "$ref": "#/$defs/component" },
+        "cnpg": { "$ref": "#/$defs/component" },
+        "infisicalOperator": { "$ref": "#/$defs/component" },
+        "observability": { "$ref": "#/$defs/component" },
+        "appChart": { "$ref": "#/$defs/component" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "cluster": { "properties": { "target": { "const": "colima-macos" } } } } },
+      "then": { "required": ["host"], "properties": { "host": { "required": ["colima", "macos"] } } }
+    },
+    {
+      "if": { "properties": { "cluster": { "properties": { "target": { "const": "linux-k3s" } } } } },
+      "then": { "required": ["host"], "properties": { "host": { "required": ["linux"] } } }
+    },
+    {
+      "if": { "properties": { "cluster": { "properties": { "target": { "const": "eks" } } } } },
+      "then": { "required": ["host"], "properties": { "host": { "required": ["eks"] } } }
+    },
+    {
+      "if": { "properties": { "cluster": { "properties": { "target": { "enum": ["colima-macos", "linux-k3s"] } } } } },
+      "then": { "properties": { "cluster": { "required": ["kubernetesVersion"] } } }
+    },
+    {
+      "if": { "properties": { "postgres": { "properties": { "mode": { "const": "cnpg" } } } } },
+      "then": {
+        "properties": {
+          "postgres": { "required": ["version", "instances"] },
+          "components": { "required": ["cnpg"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "postgres": { "properties": { "mode": { "const": "external" } } } } },
+      "then": { "properties": { "postgres": { "required": ["external"] } } }
+    },
+    {
+      "if": { "properties": { "access": { "properties": { "netbird": { "properties": { "enabled": { "const": true } } } } } } },
+      "then": { "properties": { "access": { "properties": { "netbird": { "required": ["peerGroup", "allowedGroups", "setupKeyRef"] } } } } }
+    },
+    {
+      "if": { "properties": { "tls": { "properties": { "dns01": { "properties": { "provider": { "const": "porkbun-webhook" } } } } } } },
+      "then": { "properties": { "components": { "required": ["dns01Webhook"] } } }
+    },
+    {
+      "if": { "properties": { "observability": { "properties": { "enabled": { "const": true } } } } },
+      "then": { "properties": { "observability": { "required": ["grafanaCloud"] } } }
+    },
+    {
+      "if": { "properties": { "observability": { "properties": { "alerting": { "properties": { "channel": { "const": "telegram" } } } } } } },
+      "then": { "properties": { "observability": { "properties": { "alerting": { "required": ["telegramRef"] } } } } }
+    }
+  ]
+}

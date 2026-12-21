@@ -1,0 +1,16 @@
+# Colima VM for cluster m1 (runbook 02a). Copy to ~/.colima/platform/colima.yaml on the host.
+# Values come from clusters/m1/profile.yaml (host.colima.*, cluster.*). Nothing secret here.
+cpu: 4
+memory: 6
+disk: 50
+arch: aarch64
+vmType: vz
+mountType: virtiofs
+runtime: containerd
+kubernetes:
+  enabled: true
+  version: v1.37.4+k3s1
+  port: 6443             # default 0 = random; Netbird policy + kubeconfig expect 6443
+  k3sArgs:
+    - --disable=traefik
+    - --tls-san=k8s-m1.netbird.cloud
