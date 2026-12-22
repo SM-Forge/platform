@@ -72,8 +72,11 @@ kubectl get cluster -A                                     # pg-staging, pg-prod
 kubectl -n db-prod get pods                                # pg-prod-1 Running
 kubectl -n db-prod exec pg-prod-1 -c postgres -- psql -U postgres -c 'select version();'
 # isolation: from a staging namespace, prod DB must be unreachable
+# (sleep first: kube-router needs a few seconds to program a new pod; without
+#  it every target looks blocked. Apps/migration Jobs must retry the DB at start.)
 kubectl -n <project>-staging run t --rm -it --image=postgres:${postgres.version} --restart=Never -- \
-  pg_isready -h pg-prod-rw.db-prod.svc -t 3      # "no response"
+  sh -c 'sleep 10; pg_isready -h pg-staging-rw.db-staging.svc -t 3; pg_isready -h pg-prod-rw.db-prod.svc -t 3'
+# expected: staging "accepting connections", prod "no response"
 ```
 
 ## Undo
