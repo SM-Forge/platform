@@ -18,3 +18,4 @@ network:
   address: true          # required, or mode is ignored
   mode: bridged          # host.colima.networkMode (ADR 0017)
   interface: en0         # host.colima.networkInterface
+  preferredRoute: true   # default route via the bridge, not Colima's NAT

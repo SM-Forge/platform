@@ -54,8 +54,13 @@ Run on the M1 itself, in Terminal, as the admin user. Several commands need
        IdentityFile ~/.ssh/m1_admin
        IdentitiesOnly yes
      ```
-6. **Tools:** install Homebrew if missing, then `brew install colima kubectl helm yq`.
-7. **Free disk:** `df -h /` must show ≥ `${host.colima.diskGiB}` + 15 GiB free.
+6. **No cloned Netbird identity.** If the Mac was set up from another Mac's
+   backup, `/etc/netbird` may hold that Mac's key. Check `pgrep -fl netbird`;
+   if a client runs, stop it (`sudo /usr/local/bin/netbird service stop` and
+   `… service uninstall`) and remove `/etc/netbird` — or enroll the host as
+   its own peer. Two clients with one key make connections flap (ADR 0017).
+7. **Tools:** install Homebrew if missing, then `brew install colima kubectl helm yq`.
+8. **Free disk:** `df -h /` must show ≥ `${host.colima.diskGiB}` + 15 GiB free.
 
 ### Verify
 

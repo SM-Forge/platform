@@ -57,6 +57,7 @@ network:                 # ADR 0017; omit the block for networkMode: shared
   address: true          # required, or mode is ignored
   mode: ${host.colima.networkMode}
   interface: ${host.colima.networkInterface}
+  preferredRoute: true   # internet traffic (Netbird signal/relay) via the bridge too
 ```
 
 **Bridged mode, first time on a Mac (user, sudo):** the first `colima start`

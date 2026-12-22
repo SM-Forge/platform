@@ -91,6 +91,11 @@ kubectl --kubeconfig ~/.kube/${cluster.name}.yaml get nodes      # Ready, no TLS
 
 From a device **outside** the allowed groups: `nc -zv ${cluster.apiServerName} 6443` must fail.
 
+**If the connection flaps** (`Last connection update: Now` over and over, the
+two sides report different connection types): read the VM's
+`/var/log/netbird/client.log` for offers from **two client versions with the
+same peer key** — a cloned identity on another machine (runbook 01 §6).
+
 ## Undo
 
 `sudo netbird down` on the host; delete the peer in the dashboard; revoke the
