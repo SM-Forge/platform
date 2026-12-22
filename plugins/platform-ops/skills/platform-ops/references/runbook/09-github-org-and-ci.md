@@ -19,7 +19,8 @@ Org-wide settings are outward-facing: list the changes, get a yes, then apply.
   actions from `${org.name}/*`; require actions pinned by full SHA if the
   option is available; workflow permissions default **read**.
 - **Packages:** default visibility public (ADR 0013).
-- **Org variables:** `AUTOMATION_APP_ID`, `IMAGE_PLATFORMS` =
+- **Org variables:** `AUTOMATION_APP_ID`, `AUTOMATION_APP_CLIENT_ID` (not
+  secret; `actions/create-github-app-token` v3 wants the client ID), `IMAGE_PLATFORMS` =
   `${ci.platforms}` joined by commas, `STAGING_TRIGGER` = `${ci.stagingTrigger}`,
   `SONAR_ORGANIZATION` = `${sonar.organization}`.
 - **Org secrets:** `AUTOMATION_APP_PRIVATE_KEY`, `SONAR_TOKEN`.
@@ -68,6 +69,24 @@ name, and `on.push.paths` filters per service.
 Organisation `${sonar.organization}` bound to the GitHub org; "Automatic
 analysis" **off** (CI-based analysis); default quality gate "Sonar way";
 new projects public.
+
+### As built on SM-Forge (Free plan, 2026-12-22)
+
+- **No org rulesets on Free** (API: "Upgrade to GitHub Team"): every repo gets
+  its own `main` ruleset (PR required, 0 approvals, no force-push/deletion,
+  org admins bypass); templates (step 10) carry it for new repos. Custom
+  properties work on Free.
+- GitHub App created with the **manifest flow**: a localhost page posts the
+  manifest, the user clicks *Create*, the callback exchanges the code and pipes
+  the key into Infisical (`KEY=@file`, temp file deleted) and the org secret.
+  The user then installs the App on all repos.
+- `deployment-workflows`: Node + Java only (Python/Go when a service needs
+  them); no Render/VPS deploy workflows (ArgoCD deploys). gitleaks runs the
+  pinned container image (`gitleaks-action` needs a license for orgs).
+  `selftest.yml` (on tag `v1`) proves the SHA-pinning policy accepts internal
+  `@v1` refs and both native runners build.
+- `renovate-config`: chart versions in profiles are bumped by hand for now.
+- SonarCloud Free: projects are always public; nothing to configure.
 
 ## Verify
 
