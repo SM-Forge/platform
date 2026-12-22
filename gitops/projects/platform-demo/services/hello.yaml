@@ -1,0 +1,5 @@
+project: platform-demo
+service: hello
+infisicalProjectId: cdcca17f-1bcb-460d-86d2-64816ea0dfc9
+chartVersion: "0.1.0"
+environments: [staging, prod]

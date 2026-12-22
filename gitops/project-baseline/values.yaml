@@ -2,6 +2,7 @@
 name: ""
 environments: []
 quota: {}                    # optional per-env override of resources.namespaceQuota
+databases: []                # services with a Postgres database (role + DB <project>_<service> in each env, ADR 0006)
 # shortcut: K3s default pod + service CIDRs; move to the profile when an EKS cluster exists.
 clusterCIDRs: [10.42.0.0/16, 10.43.0.0/16]
 ingressNamespace: ingress

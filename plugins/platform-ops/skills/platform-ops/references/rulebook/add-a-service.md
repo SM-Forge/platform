@@ -48,9 +48,11 @@ project.
    ```
    (repeat for `prod`). Hex, not base64: the chart builds `DATABASE_URL` from it
    and `+`/`/` would break the URL.
-5. **Database** (`service.database: true`) — platform repo PR: add the role and
-   `Database` for `<project>_<service>` in each env's Postgres definition and
-   the synced secret `db-<project>-<service>` in `db-<env>` (runbook 07 §3).
+5. **Database** (`service.database: true`) — platform repo PR: add `<service>`
+   to `databases:` in `gitops/projects/<project>/project.yaml`. The project
+   baseline then creates, per env in `db-<env>`, the synced basic-auth secret
+   `db-<project>-<service>` (from `/<service>#DB_PASSWORD`), a CNPG
+   `DatabaseRole` and a `Database` `<project>_<service>` (reclaim: retain).
 6. **DNS** (only if the Netbird zone has no wildcard): add A records for
    `<service>.<project>.<baseDomain>` and `<service>.<project>.<stagingLabel>.<baseDomain>`.
 7. **Register the service** — platform repo PR:
