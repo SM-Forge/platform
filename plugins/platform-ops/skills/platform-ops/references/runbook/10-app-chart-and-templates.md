@@ -83,6 +83,24 @@ CI for `charts`: `helm lint`, `helm template` with test values per env,
   `.github/workflows/promote.yml` (calls `deployment-workflows/promote.yml@v1`),
   CODEOWNERS, `renovate.json`.
 
+### As built on SM-Forge (2026-12-22)
+
+- `global.infisicalProjectId` (not `global.infisical.*`): passed by the
+  services ApplicationSet from the service file; the Infisical auth ref is
+  fixed to `infisical/cluster` by the admission policy (ADR 0016).
+- Secrets sync → Secret `<service>-env` (envFrom); Deployment annotated
+  `secrets.infisical.com/auto-reload`. `DATABASE_PASSWORD` = key `DB_PASSWORD`
+  of that Secret; `DATABASE_URL` is assembled with `$(VAR)` references.
+- Pods behind an Ingress get `platform/ingress: "true"` (baseline NetworkPolicy);
+  metrics use `k8s.grafana.com/*` annotations (Alloy), not `prometheus.io/*`.
+- CI: lint + render every `ci/*.yaml` + `kubeconform -strict` (CRDs skipped) +
+  a negative render without digest. No chart-testing (no cluster in CI).
+- Templates: `template-service-typescript`, `template-service-java`,
+  `template-service-cd` (Python/Go with their CI later). Service callers use
+  `service-name: ${{ github.event.repository.name }}`, so nothing to fill in
+  the workflows. Templates do not copy rulesets or Environments: add-a-service
+  creates them.
+
 ## Verify
 
 ```bash

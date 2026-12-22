@@ -40,10 +40,11 @@ project.
    `/<service>` in `staging` and `prod`; add app secrets there. If
    `service.database: true`, generate `DB_PASSWORD` per env without echoing:
    ```bash
-   infisical secrets set DB_PASSWORD="$(openssl rand -base64 32)" \
+   infisical secrets set DB_PASSWORD="$(openssl rand -hex 32)" \
      --projectId <id> --env staging --path /<service> --silent >/dev/null
    ```
-   (repeat for `prod`).
+   (repeat for `prod`). Hex, not base64: the chart builds `DATABASE_URL` from it
+   and `+`/`/` would break the URL.
 5. **Database** (`service.database: true`) — platform repo PR: add the role and
    `Database` for `<project>_<service>` in each env's Postgres definition and
    the synced secret `db-<project>-<service>` in `db-<env>` (runbook 07 §3).
@@ -55,6 +56,7 @@ project.
    ```yaml
    project: <project>
    service: <service>
+   infisicalProjectId: <same as gitops/projects/<project>/project.yaml>   # app chart syncs /<service> with it
    chartVersion: <current components.appChart.chartVersion>
    environments: [staging, prod]
    ```

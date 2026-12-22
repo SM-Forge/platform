@@ -39,6 +39,7 @@ spec:
               global:
                 env: '{{`{{.env}}`}}'
                 project: '{{`{{.project}}`}}'
+                infisicalProjectId: '{{`{{.infisicalProjectId}}`}}'   # same as project.yaml (ADR 0016 admission check)
                 baseDomain: {{ .Values.dns.baseDomain }}
                 stagingLabel: {{ .Values.dns.stagingLabel }}
                 ingressClassName: {{ .Values.ingress.controller }}
