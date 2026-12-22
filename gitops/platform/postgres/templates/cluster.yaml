@@ -21,6 +21,8 @@ kind: Cluster
 metadata: { name: pg-{{ $env }}, namespace: db-{{ $env }} }
 spec:
   instances: 1
+  inheritedMetadata:   # Alloy annotation autodiscovery (step 08)
+    annotations: { k8s.grafana.com/scrape: "true", k8s.grafana.com/metrics.portNumber: "9187" }
   imageName: {{ .Values.image }}
   priorityClassName: {{ eq $env "prod" | ternary "platform-critical" "staging" }}
   storage: { size: {{ $pg.storage }}, storageClass: {{ .Values.storage.class }} }
