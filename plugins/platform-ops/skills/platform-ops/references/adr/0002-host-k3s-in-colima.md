@@ -1,6 +1,6 @@
 # ADR 0002 — M1 host: K3s in a Colima VM
 
-- **Status:** Accepted (2026-12-21)
+- **Status:** Accepted (2026-12-21), amended by ADR 0017 (bridged network)
 - **Applies to:** `cluster.target: colima-macos`
 
 ## Context

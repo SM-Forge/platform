@@ -25,3 +25,4 @@ one's status to `Superseded by NNNN`. Never rewrite history.
 | [0014](0014-agent-driven-intake.md) | Agent-driven intake before implementation | Accepted (amended by 0015) |
 | [0015](0015-distribute-as-agent-skill.md) | Distribute the procedure as an Agent Skill | Accepted |
 | [0016](0016-infisical-isolation-admission-policy.md) | Infisical isolation with an admission policy | Accepted (amends 0007) |
+| [0017](0017-colima-bridged-network.md) | Colima VM on bridged networking | Accepted (amends 0002) |

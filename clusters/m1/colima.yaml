@@ -14,3 +14,7 @@ kubernetes:
   k3sArgs:
     - --disable=traefik
     - --tls-san=k8s-m1.netbird.cloud
+network:
+  address: true          # required, or mode is ignored
+  mode: bridged          # host.colima.networkMode (ADR 0017)
+  interface: en0         # host.colima.networkInterface

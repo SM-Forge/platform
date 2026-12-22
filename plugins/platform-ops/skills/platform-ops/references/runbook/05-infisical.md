@@ -17,7 +17,8 @@
 
    ```bash
    kubectl create namespace infisical --dry-run=client -o yaml | kubectl apply -f -
-   read -r -p 'clientId: ' ID; read -r -s -p 'clientSecret: ' SECRET; echo
+   # works in zsh and bash (zsh's `read -p` means coprocess)
+   printf 'clientId: '; read -r ID; printf 'clientSecret: '; stty -echo; read -r SECRET; stty echo; echo
    kubectl -n infisical create secret generic universal-auth-credentials \
      --from-literal=clientId="$ID" --from-literal=clientSecret="$SECRET"
    unset ID SECRET

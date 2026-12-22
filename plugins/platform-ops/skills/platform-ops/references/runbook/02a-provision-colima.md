@@ -1,6 +1,6 @@
 # 02a — Provision: Colima + K3s on macOS
 
-**Inputs:** `host.colima.*`, `cluster.kubernetesVersion`, `cluster.arch`,
+**Inputs:** `host.colima.*` (incl. `networkMode`, `networkInterface`), `cluster.kubernetesVersion`, `cluster.arch`,
 `cluster.apiServerName`.
 
 ## Do
@@ -53,6 +53,20 @@ kubernetes:
     - --tls-san=${cluster.apiServerName}
     # No --write-kubeconfig-mode=600: Colima reads k3s.yaml as the VM user to
     # copy it to the host, and a root-only file makes `colima start` fail.
+network:                 # ADR 0017; omit the block for networkMode: shared
+  address: true          # required, or mode is ignored
+  mode: ${host.colima.networkMode}
+  interface: ${host.colima.networkInterface}
+```
+
+**Bridged mode, first time on a Mac (user, sudo):** the first `colima start`
+with this file installs `socket_vmnet` and `/etc/sudoers.d/colima`, asking for
+the sudo password — the **user** runs that first start in a terminal on the
+Mac. Then fix the ownership Colima leaves behind (ADR 0017):
+
+```bash
+sudo chown root:wheel /opt/colima/bin/socket_vmnet /opt/colima/bin/socket_vmnet_client
+ls -ln /opt/colima/bin        # owner 0 0
 ```
 
 Keep a copy of this file (without anything secret — it has none) in the
@@ -122,6 +136,7 @@ kubectl config use-context colima-${host.colima.profile}
 kubectl get nodes -o wide                       # Ready, VERSION = cluster.kubernetesVersion, RUNTIME containerd://
 kubectl get pods -A                             # only kube-system pods (coredns, local-path, metrics-server); no traefik
 kubectl get storageclass                        # local-path (default)
+colima ssh --profile ${host.colima.profile} -- ip -4 -o addr show col0   # bridged: a LAN address
 launchctl print gui/$(id -u)/io.colima.${host.colima.profile} | grep state   # running
 ```
 
