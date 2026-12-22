@@ -13,6 +13,7 @@ destinations:
     auth: { type: basic, usernameKey: LOKI_USER, passwordKey: ACCESS_TOKEN }
     secret: { create: false, name: grafana-cloud, namespace: observability }
 clusterMetrics: { enabled: true }
+hostMetrics: { enabled: true, linuxHosts: { enabled: true } }   # node-exporter: node memory + disk alerts (chart v4 moved it here)
 clusterEvents: { enabled: true }
 podLogsViaLoki: { enabled: true }
 annotationAutodiscovery: { enabled: true }   # apps with metrics.enabled, CNPG :9187, ArgoCD controller
