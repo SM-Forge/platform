@@ -168,3 +168,50 @@ spec:
     automated: { prune: true, selfHeal: true }
     syncOptions: [SkipDryRunOnMissingResource=true]
 {{- end }}
+{{- if and $c.cnpg.enabled (eq .Values.postgres.mode "cnpg") }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-cnpg
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-15" }
+spec:
+  project: default
+  sources:
+    - repoURL: https://cloudnative-pg.github.io/charts
+      chart: cloudnative-pg
+      targetRevision: {{ $c.cnpg.chartVersion | quote }}
+      helm:
+        releaseName: cnpg
+        valueFiles: [$platform/gitops/platform/cnpg/values.yaml]
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: main
+      ref: platform
+  destination: { server: https://kubernetes.default.svc, namespace: cnpg-system }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+{{- range $env := .Values.cluster.environments }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-postgres-{{ $env }}
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "0" }
+spec:
+  project: default
+  source:
+    repoURL: {{ include "root.repoURL" $ }}
+    targetRevision: main
+    path: gitops/platform/postgres
+    helm:
+      valueFiles: [values.yaml, ../../../clusters/{{ $.Values.cluster.name }}/profile.yaml]
+      valuesObject: { env: {{ $env }} }
+  destination: { server: https://kubernetes.default.svc, namespace: db-{{ $env }} }
+  syncPolicy:
+    automated: { prune: false, selfHeal: true }   # never auto-delete a database (no backups, ADR 0006)
+    syncOptions: [SkipDryRunOnMissingResource=true]
+{{- end }}
+{{- end }}

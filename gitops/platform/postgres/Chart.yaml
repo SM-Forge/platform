@@ -1,0 +1,5 @@
+apiVersion: v2
+name: postgres
+description: One CloudNativePG Cluster per environment (runbook 07, ADR 0006); values = values.yaml + cluster profile + env
+type: application
+version: 0.1.0
