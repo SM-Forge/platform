@@ -136,6 +136,9 @@ spec:
       helm:
         releaseName: traefik
         valueFiles: [$platform/gitops/platform/traefik/values.yaml]
+        valuesObject:
+          # No Service (hostPort): publish the Netbird name in Ingress status so Ingresses turn Healthy.
+          providers: { kubernetesIngress: { ingressEndpoint: { hostname: {{ .Values.cluster.apiServerName }} } } }
     - repoURL: {{ include "root.repoURL" . }}
       targetRevision: main
       ref: platform
