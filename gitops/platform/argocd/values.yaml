@@ -8,7 +8,10 @@ configs:
     timeout.reconciliation: 120s   # Git poll interval (no webhooks: private cluster)
 global:
   priorityClassName: platform-critical
-controller: { resources: { requests: { memory: 256Mi }, limits: { memory: 512Mi } } }
+controller:
+  resources: { requests: { memory: 256Mi }, limits: { memory: 512Mi } }
+  # Alloy annotation autodiscovery: argocd_app_info for the "app degraded" alert (step 08)
+  podAnnotations: { k8s.grafana.com/scrape: "true", k8s.grafana.com/metrics.portNumber: "8082" }
 repoServer: { resources: { requests: { memory: 128Mi }, limits: { memory: 384Mi } } }
 server: { resources: { requests: { memory: 64Mi }, limits: { memory: 192Mi } } }
 applicationSet: { resources: { requests: { memory: 64Mi }, limits: { memory: 128Mi } } }
