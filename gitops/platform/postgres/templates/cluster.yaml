@@ -1,0 +1,49 @@
+{{- $env := required "env is required" .Values.env }}
+{{- $pg := index .Values.postgres.instances $env }}
+{{- if not (hasPrefix (printf "ghcr.io/cloudnative-pg/postgresql:%v." .Values.postgres.version) .Values.image) }}
+{{- fail (printf "image %s does not match postgres.version %v" .Values.image .Values.postgres.version) }}
+{{- end }}
+{{- $mi := 0 }}
+{{- if hasSuffix "Gi" $pg.memory }}{{ $mi = mul (trimSuffix "Gi" $pg.memory | int) 1024 }}
+{{- else if hasSuffix "Mi" $pg.memory }}{{ $mi = trimSuffix "Mi" $pg.memory | int }}
+{{- else }}{{ fail "postgres memory must end in Mi or Gi" }}{{ end }}
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: db-{{ $env }}
+  labels:
+    platform/db-env: {{ $env }}
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata: { name: pg-{{ $env }}, namespace: db-{{ $env }} }
+spec:
+  instances: 1
+  imageName: {{ .Values.image }}
+  priorityClassName: {{ eq $env "prod" | ternary "platform-critical" "staging" }}
+  storage: { size: {{ $pg.storage }}, storageClass: {{ .Values.storage.class }} }
+  resources:
+    requests: { memory: {{ $pg.memory }} }
+    limits:   { memory: {{ $pg.memory }} }
+  postgresql:
+    parameters:
+      shared_buffers: "{{ div $mi 4 }}MB"   # ~25 % of the memory limit
+      max_connections: "100"
+  monitoring: { enablePodMonitor: false }   # Alloy scrapes :9187 directly (step 08)
+---
+# Ingress only: 5432 from this env's project namespaces; operator; metrics from observability.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: pg-ingress, namespace: db-{{ $env }} }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{ podSelector: {} }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: cnpg-system } } }]
+    - from: [{ namespaceSelector: { matchLabels: { platform/env: {{ $env }} } } }]
+      ports: [{ protocol: TCP, port: 5432 }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: observability } } }]
+      ports: [{ protocol: TCP, port: 9187 }]

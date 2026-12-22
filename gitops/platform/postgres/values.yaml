@@ -1,0 +1,4 @@
+# Major version comes from the profile (postgres.version); the exact image is pinned here.
+# shortcut: tag + digest bumped by hand, upgrade with operations.md "upgrades".
+image: ghcr.io/cloudnative-pg/postgresql:17.12-minimal-trixie@sha256:cc034525dd9b064022fdd72fb3653167fcd396e1bcfa0aea5f6185e1ac374b52
+env: ""   # set by the Application

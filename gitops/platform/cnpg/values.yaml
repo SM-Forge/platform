@@ -1,0 +1,4 @@
+# CloudNativePG operator (runbook 07).
+crds: { create: true }
+priorityClassName: platform-critical
+resources: { requests: { memory: 96Mi, cpu: 20m }, limits: { memory: 256Mi } }
