@@ -1,0 +1,5 @@
+name: platform-demo
+description: Smoke-test canary for the platform (runbook 11)
+environments: [staging, prod]
+infisicalProjectId: cdcca17f-1bcb-460d-86d2-64816ea0dfc9
+databases: [hello]          # role + database platform_demo_hello in pg-staging / pg-prod

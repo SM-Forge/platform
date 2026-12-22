@@ -1,0 +1,51 @@
+{{- /* Per service in .databases and per env: password sync, role and database in db-<env> (ADR 0006, runbook 07 §3). */ -}}
+{{- $envs := include "baseline.envs" . | fromJsonArray }}
+{{- range $svc := .Values.databases }}
+{{- if not (regexMatch "^[a-z][a-z0-9-]{0,29}$" $svc) }}{{ fail (printf "databases: %q is not a service name" $svc) }}{{ end }}
+{{- $db := printf "%s_%s" $.Values.name $svc | replace "-" "_" }}
+{{- range $env := $envs }}
+---
+# Infisical <project>/<env>/<service>#DB_PASSWORD -> basic-auth Secret CNPG reads (username = role name).
+apiVersion: secrets.infisical.com/v1beta1
+kind: InfisicalStaticSecret
+metadata: { name: db-{{ $.Values.name }}-{{ $svc }}, namespace: db-{{ $env }} }
+spec:
+  infisicalAuthRef: { name: cluster, namespace: infisical }
+  syncOptions: { refreshInterval: 5m }
+  sources:
+    - { projectId: {{ $.Values.infisicalProjectId | quote }}, environmentSlug: {{ $env }}, secretPath: /{{ $svc }} }
+  targets:
+    - kind: Secret
+      name: db-{{ $.Values.name }}-{{ $svc }}
+      namespace: db-{{ $env }}
+      creationPolicy: Owner
+      secretType: kubernetes.io/basic-auth
+      template:
+        engineVersion: v1
+        data:
+          username: {{ $db }}
+          password: '{{ "{{" }} .DB_PASSWORD.Value {{ "}}" }}'
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata: { name: {{ $.Values.name }}-{{ $svc }}, namespace: db-{{ $env }} }
+spec:
+  cluster: { name: pg-{{ $env }} }
+  name: {{ $db }}
+  login: true
+  superuser: false
+  createdb: false
+  createrole: false
+  passwordSecret: { name: db-{{ $.Values.name }}-{{ $svc }} }
+  databaseRoleReclaimPolicy: retain
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata: { name: {{ $.Values.name }}-{{ $svc }}, namespace: db-{{ $env }} }
+spec:
+  cluster: { name: pg-{{ $env }} }
+  name: {{ $db }}
+  owner: {{ $db }}
+  databaseReclaimPolicy: retain   # no backups: never drop data from Git (ADR 0006)
+{{- end }}
+{{- end }}
