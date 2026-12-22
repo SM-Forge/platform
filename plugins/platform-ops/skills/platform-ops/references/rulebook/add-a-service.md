@@ -14,6 +14,9 @@ project.
    (`pr.yml`/`main.yml`/`release.yml`) and `sonar-project.properties`.
    Mono-repo: add the three callers with `working-directory: <sourcePath>`
    and path filters; tags `<service>/vX.Y.Z`.
+   After the first `main` build pushes `ghcr.io/<org>/<service>`, **the user**
+   makes that package public (Package settings → Change visibility; no API for
+   it). The cluster pulls images anonymously (ADR 0013).
 2. **SonarCloud:** project `<org>_<repo>` is created on first analysis (or
    create it in the UI); check it is attached to the org's quality gate.
 3. **Deployment repo:** `gh repo create <org>/<service>-cd --public --template <org>/template-service-cd`,
