@@ -1,0 +1,44 @@
+# Grafana Cloud alerting for one cluster (ADR 0011, runbook 08).
+# Applied by plugins/platform-ops/skills/platform-ops/scripts/apply-grafana-alerting.py.
+# ${CLUSTER} is replaced with cluster.name. Every expr returns > 0 when the alert should fire.
+# env: static label, or derived from the namespace in the expr (env-from-namespace: true).
+interval: 60
+rules:
+  - id: heartbeat-lost
+    title: Heartbeat lost (no data from the cluster)
+    expr: absent_over_time(up{cluster="${CLUSTER}"}[10m])
+    for: 0s
+    labels: { severity: critical, env: prod }
+  - id: node-memory-high
+    title: Node memory > 90 %
+    expr: 100 * (1 - node_memory_MemAvailable_bytes{cluster="${CLUSTER}"} / node_memory_MemTotal_bytes{cluster="${CLUSTER}"}) > 90
+    for: 10m
+    labels: { severity: critical, env: prod }
+  - id: disk-high
+    title: VM disk > 80 %
+    expr: 100 * (1 - node_filesystem_avail_bytes{cluster="${CLUSTER}",fstype=~"ext4|xfs|btrfs",mountpoint!~"/boot.*|/var/lib/.+"} / node_filesystem_size_bytes{cluster="${CLUSTER}",fstype=~"ext4|xfs|btrfs",mountpoint!~"/boot.*|/var/lib/.+"}) > 80
+    for: 10m
+    labels: { severity: critical, env: prod }
+  - id: prod-crashloop
+    title: Prod pod restarting (> 3 in 15 min)
+    expr: increase(kube_pod_container_status_restarts_total{cluster="${CLUSTER}",namespace=~".+-prod"}[15m]) > 3
+    for: 0s
+    labels: { severity: critical, env: prod }
+  - id: argocd-app-unhealthy
+    title: ArgoCD app degraded or out of sync
+    expr: label_replace(label_replace(max by (name, dest_namespace) (argocd_app_info{cluster="${CLUSTER}",health_status!="Healthy"} or argocd_app_info{cluster="${CLUSTER}",sync_status!="Synced"}), "env", "prod", "", ""), "env", "staging", "dest_namespace", ".+-staging")
+    for: 15m
+    labels: { severity: critical }
+  - id: cert-expiry
+    title: Certificate expires in < 14 days
+    expr: label_replace(label_replace(((certmanager_certificate_expiration_timestamp_seconds{cluster="${CLUSTER}"} - time()) / 86400 < 14) * 0 + 1, "env", "prod", "", ""), "env", "staging", "namespace", ".+-staging")
+    for: 0s
+    labels: { severity: critical }
+  - id: pg-prod-down
+    title: pg-prod not ready
+    expr: ((sum(kube_pod_status_ready{cluster="${CLUSTER}",namespace="db-prod",condition="true"}) or vector(0)) < 1) + 1
+    for: 5m
+    labels: { severity: critical, env: prod }
+# Routing (added under the stack's existing root policy, matched on cluster=${CLUSTER}):
+#   env=staging                  -> muted (mute timing "always")
+#   env=prod, severity=critical  -> Telegram

@@ -31,7 +31,25 @@
      `env=staging` → muted by default.
    - Alert rules from ADR 0011 (heartbeat lost, node memory, disk > 80 %,
      prod crash-loop, ArgoCD app degraded, cert expiry < 14 d, pg-prod down).
-   - Store rule definitions as code in `platform/observability/alerts/`.
+   - Store rule definitions as code in `observability/alerts/platform.yaml`
+     and apply them with `scripts/apply-grafana-alerting.py` (folder, mute
+     timing `always`, contact point, routes under the existing root policy
+     matched on `cluster`, rule group). Needs a Grafana service account
+     token (Editor) at `infisical:/platform/prod/grafana-api` (`URL`, `TOKEN`):
+     ```bash
+     SSL_CERT_FILE=/etc/ssl/cert.pem \
+     infisical run --projectId <platform> --env prod --path /telegram -- \
+     infisical run --projectId <platform> --env prod --path /grafana-api -- \
+     python3 scripts/apply-grafana-alerting.py --cluster ${cluster.name} observability/alerts/platform.yaml
+     ```
+     Load `/grafana-api` **last**: its `TOKEN` variable otherwise confuses the
+     inner `infisical run`. `SSL_CERT_FILE` only matters for python.org Python
+     on macOS (no CA bundle).
+   - Telegram test: `POST /apis/notifications.alerting.grafana.app/v1beta1/namespaces/<ns>/receivers/<name>/test`
+     (the old `/api/alertmanager/.../receivers/test` returns 410).
+   - k8s-monitoring v4: node-exporter needs `hostMetrics.linuxHosts`; ArgoCD
+     and CNPG are scraped via `k8s.grafana.com/scrape` annotations,
+     cert-manager via the `cert-manager` integration.
 3. Import the Kubernetes and CloudNativePG dashboards.
 
 ## Verify
