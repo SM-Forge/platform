@@ -84,7 +84,9 @@
             "profile": { "$ref": "#/$defs/name" },
             "cpu": { "type": "integer", "minimum": 2 },
             "memoryGiB": { "type": "integer", "minimum": 4 },
-            "diskGiB": { "type": "integer", "minimum": 30 }
+            "diskGiB": { "type": "integer", "minimum": 30 },
+            "networkMode": { "enum": ["shared", "bridged"] },
+            "networkInterface": { "type": "string", "pattern": "^[a-z]+[0-9]+$" }
           }
         },
         "macos": {

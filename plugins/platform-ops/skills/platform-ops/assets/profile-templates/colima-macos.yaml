@@ -28,6 +28,8 @@ host:
     cpu: 4
     memoryGiB: 6
     diskGiB: 50
+    networkMode: bridged                       # own LAN address (ADR 0017)
+    networkInterface: en0                      # Wi-Fi
   macos:
     unattendedBoot: manual-login               # FileVault kept on (ADR 0002)
 

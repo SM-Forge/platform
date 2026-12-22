@@ -132,6 +132,23 @@ questions:
     type: integer
     default: 50
     skip_when: "cluster.target != 'colima-macos'"
+  - key: host.colima.networkMode
+    phase: host
+    ask: >-
+      VM networking: bridged = the VM gets its own LAN address (needs
+      socket_vmnet + a sudoers rule, one sudo prompt), shared = behind
+      Colima's NAT (devices on the Mac's LAN cannot reach it over Netbird).
+    type: enum
+    options: [shared, bridged]
+    default: bridged
+    skip_when: "cluster.target != 'colima-macos'"
+    affects: [runbook/02a, runbook/03, adr/0017]
+  - key: host.colima.networkInterface
+    phase: host
+    ask: Host interface to bridge (en0 = Wi-Fi on most Macs; check `route -n get default`)?
+    type: string
+    default: en0
+    skip_when: "cluster.target != 'colima-macos' or host.colima.networkMode != 'bridged'"
   - key: host.macos.unattendedBoot
     phase: host
     ask: >-

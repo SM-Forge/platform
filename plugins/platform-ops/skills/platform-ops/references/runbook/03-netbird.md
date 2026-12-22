@@ -61,9 +61,10 @@ export KUBECONFIG=~/.kube/${cluster.name}.yaml
 
 Never commit this file.
 
-**colima-macos, admin laptop on the same LAN as the Mac:** Netbird cannot
-connect a LAN peer to the VM (double NAT: Colima + LAN; forcing relay on one
-side only makes it worse). Use an SSH tunnel through the Mac instead, with a
+**colima-macos with `networkMode: shared` only** (fallback; ADR 0017 makes
+bridged the default): Netbird cannot connect a peer on the Mac's LAN to the VM
+(double NAT; forcing relay on one side only makes it worse). Use an SSH tunnel
+through the Mac instead, with a
 second context `${cluster.name}-lan` → `https://127.0.0.1:6443` (in the
 default API cert SANs):
 
