@@ -29,6 +29,11 @@ A project groups repos (like a GitLab group) and gets `<project>-staging` and
    LimitRange, ResourceQuota and NetworkPolicies.
 4. If `project.repoLayout: mono`, create the mono-repo `<project>` from the
    matching template now (properties `project=<project>`, `repo-kind=service`).
+5. **DNS (`dns.records.provider: netbird-zone`; user, outward-facing):** in
+   the Netbird zone `${dns.baseDomain}`, add A records `*.<project>` and
+   `*.<project>.${dns.stagingLabel}` → the cluster peer's Netbird address.
+   Netbird's `*` matches one label only, so the zone-level wildcard does not
+   cover `<service>.<project>.…`.
 
 ## Verify
 
