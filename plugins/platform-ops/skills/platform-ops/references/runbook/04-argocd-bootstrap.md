@@ -224,7 +224,7 @@ spec: { podSelector: {}, policyTypes: [Egress] }
 EOF
 kubectl -n np-test exec a -- wget -T 3 -qO- https://example.com && echo "NOT ENFORCED" || echo "enforced"
 kubectl delete ns np-test
-grep -c PIN_AT_INSTALL clusters/${cluster.name}/profile.yaml   # 0 for enabled components once step 08 is done
+grep -c PIN_AT_INSTALL clusters/${cluster.name}/profile.yaml   # 0 once step 10 pins appChart (platform components: after step 08)
 ```
 
 ## Undo

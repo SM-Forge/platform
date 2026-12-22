@@ -215,3 +215,42 @@ spec:
     syncOptions: [SkipDryRunOnMissingResource=true]
 {{- end }}
 {{- end }}
+{{- if and $c.observability.enabled .Values.observability.enabled }}
+{{- $ref := splitList "/" (trimPrefix "infisical:/" (first (splitList "#" .Values.observability.grafanaCloud.credentialsRef))) }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-observability
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-5" }
+spec:
+  project: default
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: k8s-monitoring
+      targetRevision: {{ $c.observability.chartVersion | quote }}
+      helm:
+        releaseName: k8s-monitoring
+        valueFiles: [$platform/gitops/platform/observability/values.yaml]
+        valuesObject:
+          cluster: { name: {{ .Values.cluster.name }} }
+          extraObjects:
+            - apiVersion: secrets.infisical.com/v1beta1
+              kind: InfisicalStaticSecret
+              metadata: { name: grafana-cloud, namespace: observability }
+              spec:
+                infisicalAuthRef: { name: cluster, namespace: infisical }
+                syncOptions: { refreshInterval: 1h }
+                sources:
+                  - { projectId: {{ .Values.infisical.platformProjectId | quote }}, environmentSlug: {{ index $ref 1 }}, secretPath: {{ printf "/%s" (join "/" (slice $ref 2)) | quote }} }
+                targets:
+                  - { kind: Secret, name: grafana-cloud, namespace: observability, creationPolicy: Owner }
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: main
+      ref: platform
+  destination: { server: https://kubernetes.default.svc, namespace: observability }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true, SkipDryRunOnMissingResource=true]
+{{- end }}
