@@ -105,4 +105,4 @@ components:                                    # chart versions pinned at runboo
   cnpg:              { enabled: true, chartVersion: "0.30.0" }   # operator 1.31.0; image pinned in gitops/platform/postgres
   infisicalOperator: { enabled: true, chartVersion: "v0.11.22" }
   observability:     { enabled: true, chartVersion: "4.6.4" }   # grafana k8s-monitoring
-  appChart:          { enabled: true, chartVersion: "0.1.0" }   # <org>/charts/app
+  appChart:          { enabled: true, chartVersion: "0.1.1" }   # <org>/charts/app
