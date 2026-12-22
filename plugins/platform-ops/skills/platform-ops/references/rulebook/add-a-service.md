@@ -14,11 +14,14 @@ project.
    (`pr.yml`/`main.yml`/`release.yml`) and `sonar-project.properties`.
    Mono-repo: add the three callers with `working-directory: <sourcePath>`
    and path filters; tags `<service>/vX.Y.Z`.
-   After the first `main` build pushes `ghcr.io/<org>/<service>`, **the user**
-   makes that package public (Package settings → Change visibility; no API for
-   it). The cluster pulls images anonymously (ADR 0013).
-2. **SonarCloud:** project `<org>_<repo>` is created on first analysis (or
-   create it in the UI); check it is attached to the org's quality gate.
+   The first `main` build creates `ghcr.io/<org>/<service>`; it is public
+   because the org allows public packages (runbook 09). Check it:
+   `gh api orgs/<org>/packages/container/<service> --jq .visibility`.
+2. **SonarCloud:** the GitHub import creates project `<Owner>_<repo>` (case as
+   on GitHub, e.g. `SM-Forge_hello`). Service repos analyse in CI (coverage), so
+   switch **Automatic Analysis off** for it, with the token from Infisical
+   `/github#SONAR_TOKEN` (never printed):
+   `curl -fsS -u "$SONAR_TOKEN:" -X POST "https://sonarcloud.io/api/autoscan/activation?projectKey=<Owner>_<repo>&enable=false"`.
 3. **Deployment repo:** `gh repo create <org>/<service>-cd --public --template <org>/template-service-cd`,
    properties `project=<project>`, `repo-kind=cd`. Create GitHub Environments
    `staging` and `prod` (prod: required reviewers `org.prodReviewers`).
