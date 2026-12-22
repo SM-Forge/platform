@@ -1,0 +1,9 @@
+# cert-manager (runbook 06). priorityClassName/crds are set in the Application.
+resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 160Mi } }
+webhook: { resources: { requests: { memory: 24Mi, cpu: 10m }, limits: { memory: 64Mi } } }
+cainjector: { resources: { requests: { memory: 48Mi, cpu: 10m }, limits: { memory: 160Mi } } }
+startupapicheck: { enabled: false }
+# Check DNS-01 propagation against public resolvers only (the cluster never sees the Netbird zone).
+extraArgs:
+  - --dns01-recursive-nameservers-only
+  - --dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53

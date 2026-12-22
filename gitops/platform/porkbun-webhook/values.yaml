@@ -1,0 +1,11 @@
+# octabits-io/cert-manager-webhook-porkbun (runbook 06, chosen 2026-12-22).
+# Image pinned by digest; cosign signature (release.yaml@refs/tags/v2.0.12) and GitHub attestation verified.
+image:
+  repository: ghcr.io/octabits-io/cert-manager-webhook-porkbun
+  digest: sha256:c00cf341c897193e512df3e4d38f819f62fb5dbc2af739768ec5fc24d9aa29c3
+groupName: acme.mustapha.fyi        # API group of the solver; must match the ClusterIssuers
+certManager: { namespace: cert-manager, serviceAccountName: cert-manager }
+rbac:
+  secretAccess: { scope: Namespaced, secretNames: [dns01-credentials] }
+priorityClassName: platform-critical
+resources: { requests: { memory: 32Mi, cpu: 10m }, limits: { memory: 96Mi } }

@@ -45,8 +45,9 @@ Run on the M1 itself, in Terminal, as the admin user. Several commands need
      printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/100-keys-only.conf
      ```
      then turn Remote Login off and on again.
-   - After step 03, SSH goes over Netbird: add to `~/.ssh/config` on the
-     laptop:
+   - Optional: to reach the Mac itself over Netbird (not only the VM),
+     enroll the Mac as **its own** peer (never a copied `/etc/netbird`, §6)
+     and use its Netbird name in `~/.ssh/config`:
      ```text
      Host m1
        HostName <netbird DNS name of the Mac peer>

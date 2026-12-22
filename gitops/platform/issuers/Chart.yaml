@@ -1,0 +1,5 @@
+apiVersion: v2
+name: issuers
+description: DNS-01 credentials sync and Let's Encrypt ClusterIssuers (runbook 06); values = cluster profile
+type: application
+version: 0.1.0

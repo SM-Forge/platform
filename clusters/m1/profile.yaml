@@ -17,6 +17,7 @@ sonar:
 
 infisical:
   siteUrl: "https://app.infisical.com"         # US region
+  platformProjectId: 868e9aed-ed74-435b-a801-bf5b53a7b240   # project "platform" (not secret)
 
 cluster:
   name: m1
@@ -98,9 +99,9 @@ resources:
 
 components:                                    # chart versions pinned at runbook step 04+
   argocd:            { enabled: true, chartVersion: "10.20.12" }    # app v3.6.6
-  ingress:           { enabled: true, chartVersion: PIN_AT_INSTALL }   # traefik chart
-  certManager:       { enabled: true, chartVersion: PIN_AT_INSTALL }
-  dns01Webhook:      { enabled: true, chartVersion: PIN_AT_INSTALL }   # only if porkbun-webhook
+  ingress:           { enabled: true, chartVersion: "43.3.1" }   # traefik chart, app v3.8.2
+  certManager:       { enabled: true, chartVersion: "v1.22.0" }
+  dns01Webhook:      { enabled: true, chartVersion: "2.0.12" }   # octabits-io porkbun webhook; image pinned by digest in gitops/platform/porkbun-webhook
   cnpg:              { enabled: true, chartVersion: PIN_AT_INSTALL }
   infisicalOperator: { enabled: true, chartVersion: "v0.11.22" }
   observability:     { enabled: true, chartVersion: PIN_AT_INSTALL }   # grafana k8s-monitoring

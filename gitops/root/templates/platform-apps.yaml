@@ -16,6 +16,16 @@ spec:
       helm:
         releaseName: argocd   # same release as the bootstrap `helm install`
         valueFiles: [$platform/gitops/platform/argocd/values.yaml]
+        {{- if $c.ingress.enabled }}
+        valuesObject:
+          global: { domain: argocd.{{ .Values.dns.baseDomain }} }
+          server:
+            ingress:
+              enabled: true
+              ingressClassName: {{ .Values.ingress.controller }}
+              annotations: { cert-manager.io/cluster-issuer: letsencrypt }
+              tls: true
+        {{- end }}
     - repoURL: {{ include "root.repoURL" . }}
       targetRevision: main
       ref: platform
@@ -55,4 +65,103 @@ spec:
   syncPolicy:
     automated: { prune: true, selfHeal: true }
     syncOptions: [CreateNamespace=true, ServerSideApply=true, SkipDryRunOnMissingResource=true]
+{{- end }}
+{{- if $c.certManager.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-cert-manager
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-20" }
+spec:
+  project: default
+  sources:
+    - repoURL: https://charts.jetstack.io
+      chart: cert-manager
+      targetRevision: {{ $c.certManager.chartVersion | quote }}
+      helm:
+        releaseName: cert-manager
+        valueFiles: [$platform/gitops/platform/cert-manager/values.yaml]
+        valuesObject:
+          crds: { enabled: true }
+          global: { priorityClassName: platform-critical }
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: main
+      ref: platform
+  destination: { server: https://kubernetes.default.svc, namespace: cert-manager }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+{{- end }}
+{{- if and $c.dns01Webhook.enabled (eq .Values.tls.dns01.provider "porkbun-webhook") }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-dns01-webhook
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-15" }
+spec:
+  project: default
+  sources:
+    - repoURL: https://porkbun.octabits.io
+      chart: cert-manager-webhook-porkbun
+      targetRevision: {{ $c.dns01Webhook.chartVersion | quote }}
+      helm:
+        releaseName: porkbun-webhook
+        valueFiles: [$platform/gitops/platform/porkbun-webhook/values.yaml]
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: main
+      ref: platform
+  destination: { server: https://kubernetes.default.svc, namespace: cert-manager }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [ServerSideApply=true]
+{{- end }}
+{{- if and $c.ingress.enabled (eq .Values.ingress.controller "traefik") }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-ingress
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "-10" }
+spec:
+  project: default
+  sources:
+    - repoURL: https://traefik.github.io/charts
+      chart: traefik
+      targetRevision: {{ $c.ingress.chartVersion | quote }}
+      helm:
+        releaseName: traefik
+        valueFiles: [$platform/gitops/platform/traefik/values.yaml]
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: main
+      ref: platform
+  destination: { server: https://kubernetes.default.svc, namespace: ingress }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+{{- end }}
+{{- if $c.certManager.enabled }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-issuers
+  namespace: argocd
+  annotations: { argocd.argoproj.io/sync-wave: "0" }
+spec:
+  project: default
+  source:
+    repoURL: {{ include "root.repoURL" . }}
+    targetRevision: main
+    path: gitops/platform/issuers
+    helm:
+      valueFiles: [../../../clusters/{{ .Values.cluster.name }}/profile.yaml]
+  destination: { server: https://kubernetes.default.svc, namespace: cert-manager }
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [SkipDryRunOnMissingResource=true]
 {{- end }}
