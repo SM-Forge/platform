@@ -62,6 +62,13 @@ questions:
     options: ["https://app.infisical.com", "https://eu.infisical.com"]
     required: true
     why: The operator must talk to the region that holds your data.
+  - key: infisical.platformProjectId
+    phase: secrets
+    ask: Project ID of the Infisical project `platform` (Project Settings; not secret)?
+    type: string
+    required: true
+    affects: [runbook/05, runbook/06, runbook/08]
+    why: Platform secrets are synced by project ID (slugs get random suffixes).
 
   # ── cluster ──────────────────────────────────────────────────────────────
   - key: cluster.name

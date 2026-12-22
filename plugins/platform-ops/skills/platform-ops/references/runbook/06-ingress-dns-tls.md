@@ -13,7 +13,7 @@
   ```yaml
   deployment: { kind: DaemonSet }
   ports:
-    web:       { hostPort: 80, redirections: { entryPoint: { to: websecure, scheme: https } } }
+    web:       { hostPort: 80, http: { redirections: { entryPoint: { to: websecure, scheme: https, permanent: true } } } }
     websecure: { hostPort: 443 }
   service: { enabled: false }          # reached via hostPort on the node's Netbird address
   ingressClass: { enabled: true, isDefaultClass: true, name: traefik }
@@ -31,16 +31,24 @@
   - **route53:** `ClusterIssuer` with `solvers[].dns01.route53` (region,
     hosted zone id, access key id + secret from `dns01-credentials`;
     IRSA on EKS instead of keys).
-  - **porkbun-webhook:** install the chosen community webhook as component
+  - **porkbun-webhook:** chosen 2026-12-22: `octabits-io/cert-manager-webhook-porkbun`
+    (Helm repo `https://porkbun.octabits.io`; maintained fork of Talinx; image
+    cosign-signed by its release workflow — verify with `cosign verify` and
+    `gh attestation verify` before bumping the digest). Install it as component
     `dns01Webhook` (pin image **digest**, read its code once, check it was
     updated recently). `ClusterIssuer` with `solvers[].dns01.webhook`
     (`groupName` + `solverName` as documented by the webhook, credentials
     from `dns01-credentials`). Run cert-manager's DNS-01 conformance test
     or at least the staging-issuer test below.
   - **cloudflare / acme-dns:** native cert-manager solvers.
-- Two issuers: `letsencrypt-staging` (testing) and `letsencrypt` (real).
-  ACME e-mail comes from secret `acme` — templated through a small Job or
-  the webhook's values; never hardcoded.
+- Two issuers: `letsencrypt-staging` (testing) and `letsencrypt` (real), in
+  `gitops/platform/issuers` (with the `dns01-credentials` sync from
+  `${tls.dns01.credentialsRef}`, project `${infisical.platformProjectId}`).
+  **No ACME e-mail:** `ClusterIssuer` only takes it as plain text, it must not
+  be in Git, and Let's Encrypt stopped expiry e-mails in 2025.
+  `tls.acmeEmailRef` stays unused.
+- cert-manager checks propagation with public resolvers only
+  (`--dns01-recursive-nameservers-only`); the cluster never sees the Netbird zone.
 
 ### 3. DNS records (`dns.records.provider`)
 

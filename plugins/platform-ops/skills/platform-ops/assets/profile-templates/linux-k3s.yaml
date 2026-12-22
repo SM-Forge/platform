@@ -7,7 +7,7 @@ org:
   automationApp: { name: null, privateKeyRef: "infisical:/platform/prod/github#AUTOMATION_APP_PRIVATE_KEY" }
   prodReviewers: null
 sonar: { organization: null }
-infisical: { siteUrl: null }
+infisical: { siteUrl: null, platformProjectId: null }
 
 cluster:
   name: null                                   # e.g. vps1

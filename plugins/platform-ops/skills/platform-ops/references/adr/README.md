@@ -17,7 +17,7 @@ one's status to `Superseded by NNNN`. Never rewrite history.
 | [0006](0006-shared-postgresql.md) | Shared PostgreSQL per environment (CloudNativePG) | Accepted |
 | [0007](0007-secrets-with-infisical.md) | Secrets in Infisical, synced by its operator | Accepted |
 | [0008](0008-private-access-with-netbird.md) | Private access through Netbird | Accepted |
-| [0009](0009-dns-and-tls.md) | DNS names and TLS certificates | Accepted (DNS-01 provider open) |
+| [0009](0009-dns-and-tls.md) | DNS names and TLS certificates | Accepted |
 | [0010](0010-ci-cd-pipeline.md) | CI/CD: reusable workflows, multi-arch, digest promotion | Accepted |
 | [0011](0011-observability-and-alerting.md) | Observability: Alloy → Grafana Cloud → Telegram | Accepted |
 | [0012](0012-resource-budget-and-isolation.md) | Resource budget and isolation | Accepted |

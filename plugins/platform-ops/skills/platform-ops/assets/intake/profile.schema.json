@@ -56,8 +56,11 @@
     "infisical": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["siteUrl"],
-      "properties": { "siteUrl": { "enum": ["https://app.infisical.com", "https://eu.infisical.com"] } }
+      "required": ["siteUrl", "platformProjectId"],
+      "properties": {
+        "siteUrl": { "enum": ["https://app.infisical.com", "https://eu.infisical.com"] },
+        "platformProjectId": { "type": "string", "pattern": "^[0-9a-f-]{36}$" }
+      }
     },
     "cluster": {
       "type": "object",

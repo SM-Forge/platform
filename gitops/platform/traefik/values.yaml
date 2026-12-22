@@ -1,0 +1,11 @@
+# Traefik on hostPort 80/443, reached over Netbird (runbook 06, ingress.exposure: hostPort).
+deployment: { kind: DaemonSet }
+ports:
+  web:
+    hostPort: 80
+    http: { redirections: { entryPoint: { to: websecure, scheme: https, permanent: true } } }
+  websecure: { hostPort: 443 }
+service: { enabled: false }
+ingressClass: { enabled: true, isDefaultClass: true, name: traefik }
+priorityClassName: platform-critical
+resources: { requests: { memory: 48Mi, cpu: 20m }, limits: { memory: 128Mi } }

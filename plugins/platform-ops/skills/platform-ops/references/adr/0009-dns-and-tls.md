@@ -1,6 +1,6 @@
 # ADR 0009 — DNS names and TLS certificates
 
-- **Status:** Accepted — `tls.dns01.provider` still **open** (asked at intake)
+- **Status:** Accepted. m1: `tls.dns01.provider: porkbun-webhook` (octabits-io webhook, 2026-12-22); no ACME e-mail (runbook 06)
 
 ## Context
 

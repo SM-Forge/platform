@@ -13,6 +13,7 @@ sonar:
 
 infisical:
   siteUrl: null                                # INTAKE: US or EU cloud region
+  platformProjectId: null                      # INTAKE: Infisical project 'platform' (not secret)
 
 cluster:
   name: null                                   # e.g. m1
