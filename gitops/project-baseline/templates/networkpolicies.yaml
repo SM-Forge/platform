@@ -42,6 +42,16 @@ spec:
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
+metadata: { name: allow-from-monitoring, namespace: {{ $ns }} }
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:   # metrics scrape only from Alloy's namespace; nothing else gets in
+    - from:
+        - namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ $.Values.monitoringNamespace }} } }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata: { name: allow-db, namespace: {{ $ns }} }
 spec:
   podSelector: {}
