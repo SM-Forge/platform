@@ -1,5 +1,7 @@
 # Traefik on hostPort 80/443, reached over Netbird (runbook 06, ingress.exposure: hostPort).
 deployment: { kind: DaemonSet }
+# hostPort on one node: a surge pod can never bind 80/443, so replace in place (brief downtime).
+updateStrategy: { type: RollingUpdate, rollingUpdate: { maxSurge: 0, maxUnavailable: 1 } }
 ports:
   web:
     hostPort: 80
