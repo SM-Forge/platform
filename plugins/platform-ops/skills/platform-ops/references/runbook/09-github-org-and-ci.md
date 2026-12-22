@@ -18,7 +18,9 @@ Org-wide settings are outward-facing: list the changes, get a yes, then apply.
 - **Actions** → General: allow GitHub-authored actions, verified creators and
   actions from `${org.name}/*`; require actions pinned by full SHA if the
   option is available; workflow permissions default **read**.
-- **Packages:** default visibility public (ADR 0013).
+- **Packages (user, UI only):** Org → Settings → Packages → *Package
+  creation*: tick **Public**. Without it, "Change visibility → Public" is
+  greyed out on every package (ADR 0013: the cluster pulls anonymously).
 - **Org variables:** `AUTOMATION_APP_ID`, `AUTOMATION_APP_CLIENT_ID` (not
   secret; `actions/create-github-app-token` v3 wants the client ID), `IMAGE_PLATFORMS` =
   `${ci.platforms}` joined by commas, `STAGING_TRIGGER` = `${ci.stagingTrigger}`,
