@@ -104,5 +104,5 @@ components:                                    # chart versions pinned at runboo
   dns01Webhook:      { enabled: true, chartVersion: "2.0.12" }   # octabits-io porkbun webhook; image pinned by digest in gitops/platform/porkbun-webhook
   cnpg:              { enabled: true, chartVersion: "0.30.0" }   # operator 1.31.0; image pinned in gitops/platform/postgres
   infisicalOperator: { enabled: true, chartVersion: "v0.11.22" }
-  observability:     { enabled: true, chartVersion: PIN_AT_INSTALL }   # grafana k8s-monitoring
+  observability:     { enabled: true, chartVersion: "4.6.4" }   # grafana k8s-monitoring
   appChart:          { enabled: true, chartVersion: PIN_AT_INSTALL }   # <org>/charts/app

@@ -16,6 +16,14 @@
    drop high-cardinality metrics, scrape interval 60 s.
    *The chart's value structure changes between major versions — follow the
    pinned version's docs.*
+   As built on m1 (chart 4.x): `gitops/platform/observability/values.yaml`;
+   destinations are a **map** and read URL/user/token from Secret
+   `grafana-cloud` (`secret.create: false`, `urlFrom: remote.kubernetes.secret…`);
+   one collector `alloy` with presets `clustered, daemonset,
+   filesystem-log-reader` (annotation autodiscovery requires `clustered`);
+   the `InfisicalStaticSecret` is rendered via the chart's `extraObjects` in
+   the root Application. Namespace `observability` stays without PSS
+   `restricted` (node-exporter needs host access).
 2. **Grafana Cloud (user, or agent via Grafana API with a scoped token):**
    - Contact point **Telegram** (bot token + chat id from
      `${observability.alerting.telegramRef}`).
